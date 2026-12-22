@@ -3,6 +3,7 @@ import { Icon } from './icons';
 import Toast from './Toast';
 import PraxisView from './PraxisView';
 import DashboardView from './DashboardView';
+import EinstellungenView from './EinstellungenView';
 import { restoreStaffSession, staffSignOut } from './lib/staffAuth';
 import logo from '/logo-icon.png';
 
@@ -129,7 +130,7 @@ export default function App() {
           <DashboardView profile={profile} />
         </div>
         <div className={`view${activeView === 'settings' ? ' active' : ''}`}>
-          <PlaceholderView title="Einstellungen" sub="Praxisprofil & Konto" />
+          <EinstellungenView profile={profile} />
         </div>
       </div>
       <div className="mobile-bottom-nav">
