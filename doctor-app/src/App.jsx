@@ -1,28 +1,40 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from './icons';
+import Toast from './Toast';
+import { restoreStaffSession, staffSignOut } from './lib/staffAuth';
 import logo from '/logo-icon.png';
 
-// Phase 1 scope: visual shell only -- topbar + nav + three placeholder
-// views, no real data/auth wired up yet (same approach secretary-app's
-// own Phase 1 took). doctor.html's real mobile-bottom-nav has 5 items,
-// but two of them (Kartei, Kalender) open as overlays on top of the
-// clinic view rather than being views of their own -- those get added
-// once their real content exists; for now the nav only covers the three
-// actual view containers doctor.html has (view-clinic/-dashboard/-settings).
+// Phase 1 built the visual shell only. Phase 2 wires it to a real
+// Supabase Auth session -- same pattern secretary-app settled on after
+// its own login-screen saga (#710/#711): no in-app login UI of its own,
+// since login.html is the one shared staff login both arzt and
+// sekretaer actually enter through. No session -> straight to
+// login.html, so the same person never sees two different-looking
+// login screens depending on how they got there.
+//
+// doctor.html's real mobile-bottom-nav has 5 items, but two of them
+// (Kartei, Kalender) open as overlays on top of the clinic view rather
+// than being views of their own -- those get added once their real
+// content exists; for now the nav only covers the three actual view
+// containers doctor.html has (view-clinic/-dashboard/-settings).
 const NAV_ITEMS = [
   { id: 'clinic', label: 'Praxis', icon: 'praxis' },
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
   { id: 'settings', label: 'Einstellungen', icon: 'einstellungen' },
 ];
 
-function Topbar({ userName, onLogout }) {
+function Topbar({ profile, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="topbar">
       <div className="topbar-brand">
         <img src={logo} alt="Logo" className="topbar-logo" />
         <span className="topbar-brand-name">smartordi.chat</span>
-        <span className="topbar-practice-name">Ordination {userName}</span>
+        {/* doctor.html builds this from the doctor's own name rather than
+            practices.name on purpose: that field is free text typed once at
+            registration and often left blank, whereas the doctor's own name
+            is always reliably set. */}
+        <span className="topbar-practice-name">Ordination {profile.fullName}</span>
       </div>
       <span className="topbar-date">
         {new Date().toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}
@@ -30,7 +42,7 @@ function Topbar({ userName, onLogout }) {
       <div className="topbar-user-menu">
         <button className="topbar-user-chip" onClick={() => setMenuOpen((v) => !v)}>
           <span className="topbar-user-dot" />
-          <span className="topbar-user-name">{userName || '—'}</span>
+          <span className="topbar-user-name">{profile.fullName || '—'}</span>
           <span className="topbar-user-chev"><Icon name="chevDown" size={12} /></span>
         </button>
         <div className={`topbar-user-dropdown${menuOpen ? ' show' : ''}`}>
@@ -84,14 +96,26 @@ function PlaceholderView({ title, sub }) {
 }
 
 export default function App() {
-  // TEMP (Phase 1): no real Supabase Auth session yet -- wired up in the
-  // next phase, same order secretary-app's own port followed.
   const [activeView, setActiveView] = useState('clinic');
-  const userName = 'Dr. Test';
+  const [profile, setProfile] = useState(undefined); // undefined = still checking
+
+  useEffect(() => {
+    restoreStaffSession().then((p) => {
+      if (p) { setProfile(p); return; }
+      window.location.href = '/login';
+    });
+  }, []);
+
+  async function handleLogout() {
+    await staffSignOut();
+    window.location.href = '/login';
+  }
+
+  if (!profile) return null; // either still checking, or the effect above is already redirecting
 
   return (
     <div className="app-shell">
-      <Topbar userName={userName} onLogout={() => {}} />
+      <Topbar profile={profile} onLogout={handleLogout} />
       <div id="appNavBar">
         <NavButtons activeView={activeView} onSelect={setActiveView} />
       </div>
@@ -111,6 +135,7 @@ export default function App() {
           <MobileNavButtons activeView={activeView} onSelect={setActiveView} />
         </div>
       </div>
+      <Toast />
     </div>
   );
 }
