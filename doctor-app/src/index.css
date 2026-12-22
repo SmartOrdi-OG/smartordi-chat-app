@@ -1,0 +1,130 @@
+/* Design tokens + component styles ported from doctor.html's own real
+   <style> block (the app-shell one, not its landing-page block), 1:1
+   where practical -- same approach as secretary-app/src/index.css.
+   Phase 1 scope: visual shell only (topbar, mobile bottom nav + desktop
+   sidebar nav, the three views' layout) -- no real data/actions yet. */
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400 700; font-style: normal; font-display: swap; src: url('/fonts/ibm-plex-sans-variable.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/ibm-plex-mono-400.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/ibm-plex-mono-500.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 600; font-style: normal; font-display: swap; src: url('/fonts/ibm-plex-mono-600.woff2') format('woff2'); }
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --primary: #0E5E56; --primary-dark: #12746A; --primary-light: #158079;
+  --bg: #f8fafc; --surface: #ffffff; --border: #e8edf3;
+  --text-1: #0f172a; --text-2: #64748b; --text-3: #94a3b8;
+  --success: #16a34a; --warning: #f59e0b; --danger: #dc2626; --info: #0891b2; --purple: #7c3aed;
+}
+
+body {
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text-1);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root { height: 100%; display: flex; flex-direction: column; }
+.app-shell { height: 100%; display: flex; flex-direction: column; }
+.auth-shell { height: 100%; display: flex; flex-direction: column; }
+
+/* TOPBAR -- ported from doctor.html's #appTopBar (gradient bar, 48px) */
+.topbar { position: relative; background: linear-gradient(135deg, var(--primary-light), var(--primary-dark)); padding: 0 16px; height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; box-shadow: 0 1px 8px rgba(0,0,0,0.12); }
+.topbar-brand { display: flex; align-items: center; gap: 10px; }
+.topbar-logo { width: 34px; height: 34px; object-fit: contain; border-radius: 9px; background: white; box-shadow: 0 2px 6px rgba(0,0,0,0.18); flex-shrink: 0; padding: 4px; }
+.topbar-brand-name { color: white; font-size: 15px; font-weight: 800; letter-spacing: -0.2px; white-space: nowrap; }
+.topbar-practice-name { color: white; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; margin-left: 12px; }
+@media (max-width: 760px) { .topbar-practice-name { display: none; } }
+.topbar-date { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: rgba(255,255,255,0.7); font-size: 12px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 760px) { .topbar-date { display: none; } }
+.topbar-user-menu { position: relative; flex-shrink: 0; }
+.topbar-user-chip { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.1); border: none; border-radius: 9px; padding: 6px 10px; cursor: pointer; font-family: inherit; transition: background 0.15s; }
+.topbar-user-chip:hover { background: rgba(255,255,255,0.18); }
+.topbar-user-dot { width: 7px; height: 7px; border-radius: 50%; background: #7CF0D8; flex-shrink: 0; }
+.topbar-user-name { color: white; font-size: 13px; font-weight: 700; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar-user-chev { color: rgba(255,255,255,0.7); flex-shrink: 0; }
+.topbar-user-dropdown { position: absolute; top: calc(100% + 8px); right: 0; min-width: 150px; background: white; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,0.16); overflow: hidden; display: none; z-index: 1000; }
+.topbar-user-dropdown.show { display: block; }
+.topbar-user-dropdown-item { width: 100%; background: none; border: none; padding: 10px 13px; font-family: inherit; font-size: 12.5px; font-weight: 600; color: #b4483f; display: flex; align-items: center; gap: 8px; cursor: pointer; text-align: left; }
+.topbar-user-dropdown-item:hover { background: #fef2f2; }
+
+/* VIEWS */
+.views { flex: 1; overflow: hidden; position: relative; min-height: 0; display: flex; flex-direction: column; }
+.view { display: none; height: 100%; flex-direction: column; overflow: hidden; }
+.view.active { display: flex; }
+
+/* VIEW HEADER / SCROLLABLE CONTENT -- same generic pattern as secretary-app */
+.view-header { background: white; border-bottom: 1px solid var(--border); padding: 14px 16px; flex-shrink: 0; }
+.view-title { font-size: 18px; font-weight: 800; color: var(--text-1); }
+.view-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+.scroll-content { flex: 1; overflow-y: auto; padding: 16px; -webkit-overflow-scrolling: touch; }
+.empty-placeholder { text-align: center; color: var(--text-2); padding: 30px 16px; font-size: 12.5px; }
+
+/* MOBILE BOTTOM NAV -- ported from doctor.html's .mobile-bottom-nav */
+.mobile-bottom-nav { background: white; border-top: 1px solid var(--border); display: flex; flex-shrink: 0; z-index: 150; box-shadow: 0 -4px 20px rgba(0,0,0,0.08); }
+.mobile-nav-items { display: flex; align-items: stretch; gap: 4px; padding: 6px; width: 100%; }
+.mobile-nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 4px 10px; gap: 3px; background: transparent; border: none; border-radius: 10px; cursor: pointer; font-family: inherit; color: var(--text-3); font-size: 10px; font-weight: 600; transition: all 0.15s; position: relative; }
+.mobile-nav-item.active { color: var(--primary); background: #EAF4F1; }
+.mnav-icon { display: flex; align-items: center; justify-content: center; }
+
+/* DESKTOP SIDEBAR NAV (>=1024px) -- ported from doctor.html's #appNavBar */
+#appNavBar { display: none; }
+@media (min-width: 1024px) {
+  .mobile-bottom-nav { display: none !important; }
+  .app-shell { display: grid; grid-template-columns: 136px 1fr; grid-template-rows: 48px 1fr; grid-template-areas: "topbar topbar" "nav main"; height: 100vh; }
+  .topbar { grid-area: topbar; }
+  #appNavBar { display: flex; grid-area: nav; background: white; border-right: 1px solid var(--border); flex-direction: column; padding: 16px 8px; gap: 8px; align-items: center; flex-shrink: 0; overflow-y: auto; }
+  .views { grid-area: main; }
+}
+.nav-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 120px; padding: 10px 8px; border-radius: 10px; border: none; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 600; transition: all 0.18s; color: var(--text-2); background: transparent; white-space: nowrap; }
+.nav-tab-icon { width: 55px; height: 55px; border-radius: 13px; background: #eef2f7; color: #64748b; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
+.nav-tab:hover { background: #EAF4F1; color: var(--primary); }
+.nav-tab:hover .nav-tab-icon { background: #DCEAE6; color: var(--primary); }
+.nav-tab.active { color: var(--primary); font-weight: 700; }
+.nav-tab.active .nav-tab-icon { background: #DCEAE6; color: var(--primary); }
+
+/* LOGIN SCREEN (real Supabase Auth) -- same pattern as secretary-app's own */
+.auth-screen { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; }
+.login-card { width: 100%; max-width: 380px; background: white; border-radius: 20px; padding: 32px 28px; box-shadow: 0 4px 32px rgba(0,0,0,0.08); }
+.login-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+.login-logo img { width: 56px; height: 56px; border-radius: 12px; object-fit: contain; border: 1.5px solid var(--border); }
+.login-logo-text { font-size: 18px; font-weight: 800; color: var(--text-1); }
+.login-logo-text span { color: var(--primary); }
+.error-msg { background: #FEF2F2; border: 1px solid #FECACA; border-radius: 12px; padding: 10px 14px; font-size: 12px; font-weight: 600; color: #DC2626; margin-bottom: 14px; display: flex; align-items: center; gap: 7px; }
+.btn-main { display: block; width: auto; min-width: 220px; margin: 4px auto 0; padding: 13px 28px; border: 1px solid #bfdbfe; border-radius: 12px; background: #EFF6FF; color: #1e40af; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.btn-main:hover { background: #dbeafe; }
+.btn-main:disabled { cursor: not-allowed; }
+.spinner-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.spinner { width: 20px; height: 20px; border: 3px solid #bfdbfe; border-top-color: #1e40af; border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* FORM FIELDS (modals) */
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 13px; font-weight: 700; color: var(--text-1); margin-bottom: 6px; display: block; }
+.form-input { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 14px; color: var(--text-1); outline: none; transition: all 0.2s; background: #f8fafc; }
+.form-input:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 3px rgba(14,94,86,0.1); }
+
+/* MODALS -- ported from doctor.html's own modal-* rules */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(6px); z-index: 900; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal { background: white; border-radius: 24px; width: 100%; max-width: 500px; max-height: 85vh; overflow-y: auto; box-shadow: 0 24px 64px rgba(0,0,0,0.2); }
+.modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-title { font-size: 17px; font-weight: 800; color: var(--text-1); letter-spacing: -0.3px; }
+.modal-close { width: 32px; height: 32px; border-radius: 8px; border: none; background: #f1f5f9; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; color: var(--text-2); transition: all 0.15s; }
+.modal-close:hover { background: #fee2e2; color: #dc2626; }
+.modal-body { padding: 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+.btn-primary { padding: 10px 24px; background: #EAF4F1; color: var(--primary); border: 1px solid #bfdbfe; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+.btn-primary:hover { background: #dcecea; }
+.btn-secondary { padding: 10px 24px; background: #f1f5f9; color: var(--text-1); border: none; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.btn-secondary:hover { background: var(--border); }
+
+/* TOAST -- same generic pattern as secretary-app's own */
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(24px) scale(0.92); background: linear-gradient(135deg,#0A4A44,#0E5E56); color: white; padding: 12px 20px 12px 46px; border-radius: 16px; font-size: 13px; font-weight: 600; z-index: 9999; transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1); white-space: nowrap; box-shadow: 0 8px 28px rgba(14,94,86,0.4); opacity: 0; pointer-events: none; }
+.toast::before { content: ''; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; background: rgba(255,255,255,0.18) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") no-repeat center/13px; border-radius: 50%; }
+.toast.show { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+.toast.error { background: linear-gradient(135deg,#991b1b,#dc2626); }
+.toast.error::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='18' y1='6' x2='6' y2='18'/%3E%3Cline x1='6' y1='6' x2='18' y2='18'/%3E%3C/svg%3E"); }
