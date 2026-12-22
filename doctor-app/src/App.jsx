@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './icons';
 import Toast from './Toast';
+import PraxisView from './PraxisView';
 import { restoreStaffSession, staffSignOut } from './lib/staffAuth';
 import logo from '/logo-icon.png';
 
@@ -83,7 +84,7 @@ function MobileNavButtons({ activeView, onSelect }) {
 
 function PlaceholderView({ title, sub }) {
   return (
-    <>
+    <div className="view-column">
       <div className="view-header">
         <div className="view-title">{title}</div>
         <div className="view-sub">{sub}</div>
@@ -91,7 +92,7 @@ function PlaceholderView({ title, sub }) {
       <div className="scroll-content">
         <div className="empty-placeholder">Noch keine Daten verbunden.</div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -121,7 +122,7 @@ export default function App() {
       </div>
       <div className="views">
         <div className={`view${activeView === 'clinic' ? ' active' : ''}`}>
-          <PlaceholderView title="Praxis" sub="Patienten & Nachrichten" />
+          <PraxisView />
         </div>
         <div className={`view${activeView === 'dashboard' ? ' active' : ''}`}>
           <PlaceholderView title="Dashboard" sub="Übersicht & Statistiken" />
