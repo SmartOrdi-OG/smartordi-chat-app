@@ -5,7 +5,7 @@ import { sb } from './supabase';
 // stays a secretary job), so this only covers reading the roster and the
 // chat thread, not patient-account creation/QR provisioning -- see
 // secretary-app/src/lib/patientsData.js for that side.
-const PATIENTS_COLUMNS = 'id,username,name,full_name,fach,dob,adresse,tel,email,versicherung,svnr,is_child,geschlecht,blutgruppe,legacy_history';
+const PATIENTS_COLUMNS = 'id,username,name,full_name,fach,dob,adresse,tel,email,versicherung,svnr,is_child,geschlecht,blutgruppe,legacy_history,diagnosen,allergie,cave';
 
 function patientRowToJs(row) {
   return {
@@ -24,6 +24,9 @@ function patientRowToJs(row) {
     geschlecht: row.geschlecht || null,
     blutgruppe: row.blutgruppe || null,
     legacyHistory: row.legacy_history || null,
+    diagnosen: row.diagnosen || null,
+    allergie: row.allergie || null,
+    cave: row.cave || null,
   };
 }
 
@@ -92,4 +95,28 @@ export async function sendMessageToPatient(patientId, text) {
     throw error;
   }
   return messageRowToJs(data);
+}
+
+// ── KARTEI (Stammdaten) -- mirrors populateKarteiStamm()'s own data, but
+// only the fields that actually have a real column behind them (Sprache/
+// DSGVO-Einwilligung are still mock-only in doctor.html itself -- no
+// migration ever added those two, so they're left out here rather than
+// invented). Diagnosen/Allergie/Blutgruppe/Cave all exist for real
+// (supabase/phase10_clinical_fields.sql, phase80_patient_cave.sql). ──
+export async function getNoShowCount(patientId) {
+  const { count, error } = await sb.from('termine').select('id', { count: 'exact', head: true })
+    .eq('patient_id', patientId).eq('status', 'nicht_erschienen');
+  if (error) {
+    console.error('getNoShowCount failed', error);
+    return 0;
+  }
+  return count || 0;
+}
+
+export async function updatePatientCave(patientId, cave) {
+  const { error } = await sb.from('patients').update({ cave: cave || null }).eq('id', patientId);
+  if (error) {
+    console.error('updatePatientCave failed', error);
+    throw error;
+  }
 }

@@ -1,19 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from './icons';
 import { getMessagesForPatient, sendMessageToPatient } from './lib/patientsData';
 import { colorForName } from './lib/avatarColor';
 import { showToast } from './lib/toast';
+import KarteiPanel from './KarteiPanel';
 
 // Mirrors doctor.html's own clinic chat pane (#view-clinic's chat-area),
 // simplified for this phase: plain text messages only, no Aktionen menu
 // (Atteste/Impfung/Dokumente) yet -- those are later phases, same order
-// secretary-app's own port added them in.
-export default function PatientChatPane({ patient, onBack }) {
+// secretary-app's own port added them in. Phase 4 adds the "Kartei
+// öffnen" action (#karteiBtn), opening the first Kartei slice.
+export default function PatientChatPane({ patient: initialPatient, onBack }) {
+  const [patient, setPatient] = useState(initialPatient);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [karteiOpen, setKarteiOpen] = useState(false);
   const scrollRef = useRef(null);
   const textareaRef = useRef(null);
+
+  useEffect(() => {
+    setPatient(initialPatient);
+  }, [initialPatient]);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +71,11 @@ export default function PatientChatPane({ patient, onBack }) {
           <div className="chat-patient-name">{name}</div>
           <div className="chat-patient-sub">{patient.fach || 'Patient'}</div>
         </div>
+        <div className="chat-actions">
+          <button className="action-btn" type="button" onClick={() => setKarteiOpen(true)}>
+            <Icon name="kartei" size={14} /> Kartei öffnen
+          </button>
+        </div>
       </div>
       <div className="messages" ref={scrollRef}>
         {!loading && messages.length === 0 && (
@@ -96,6 +110,13 @@ export default function PatientChatPane({ patient, onBack }) {
           </button>
         </div>
       </div>
+      {karteiOpen && (
+        <KarteiPanel
+          patient={patient}
+          onClose={() => setKarteiOpen(false)}
+          onPatientUpdated={setPatient}
+        />
+      )}
     </div>
   );
 }
