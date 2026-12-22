@@ -61,6 +61,26 @@ export async function listPatients(limit) {
   return (data || []).map(patientRowToJs);
 }
 
+// Dashboard stat-card counts -- count-only queries (same { count: 'exact',
+// head: true } pattern as getNoShowCount() below), not the full rows.
+export async function getActivePatientCount() {
+  const { count, error } = await sb.from('patients').select('id', { count: 'exact', head: true }).eq('join_status', 'approved');
+  if (error) {
+    console.error('getActivePatientCount failed', error);
+    return 0;
+  }
+  return count || 0;
+}
+
+export async function getTotalMessageCount() {
+  const { count, error } = await sb.from('patient_messages').select('id', { count: 'exact', head: true });
+  if (error) {
+    console.error('getTotalMessageCount failed', error);
+    return 0;
+  }
+  return count || 0;
+}
+
 // ── CHAT (patient_messages) -- same table/shape secretary-app's own chat
 // uses (both staff roles message the same patient thread). dir:'in' = from
 // the patient, dir:'out' = from staff. ──

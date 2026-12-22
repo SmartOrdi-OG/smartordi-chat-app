@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from './icons';
 import Toast from './Toast';
 import PraxisView from './PraxisView';
+import DashboardView from './DashboardView';
 import { restoreStaffSession, staffSignOut } from './lib/staffAuth';
 import logo from '/logo-icon.png';
 
@@ -125,7 +126,7 @@ export default function App() {
           <PraxisView />
         </div>
         <div className={`view${activeView === 'dashboard' ? ' active' : ''}`}>
-          <PlaceholderView title="Dashboard" sub="Übersicht & Statistiken" />
+          <DashboardView profile={profile} />
         </div>
         <div className={`view${activeView === 'settings' ? ' active' : ''}`}>
           <PlaceholderView title="Einstellungen" sub="Praxisprofil & Konto" />
