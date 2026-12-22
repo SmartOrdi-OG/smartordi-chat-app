@@ -124,7 +124,7 @@ export default function App() {
       </div>
       <div className="views">
         <div className={`view${activeView === 'clinic' ? ' active' : ''}`}>
-          <PraxisView />
+          <PraxisView profile={profile} />
         </div>
         <div className={`view${activeView === 'dashboard' ? ' active' : ''}`}>
           <DashboardView profile={profile} />

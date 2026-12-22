@@ -152,6 +152,55 @@ body {
 .k-value { font-weight: 600; color: var(--text-1); text-align: right; max-width: 60%; }
 .k-alert { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 4px; padding: 8px 12px; font-size: 11px; font-weight: 600; color: #92400e; display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 
+/* KARTEI VERLAUF (Phase 7) -- tab bar + visit-history list/filter + "Neue
+   Behandlung" form, ported from doctor.html's own kartei-tab/k-year-pill/
+   k-visit/k-form rules. Anamnese/Rezept/Mehr are shown as locked
+   placeholders (same .kartei-tab-locked doctor.html itself uses while a
+   feature isn't available yet) since those tabs aren't built in doctor-app
+   yet -- doctor.html actually nests its own "Neue Behandlung" form inside
+   the (much larger, not-yet-built) Anamnese tab, but a doctor needs to be
+   able to log a visit long before a full Anamnese questionnaire exists, so
+   it's deliberately surfaced under Verlauf here instead of withheld until
+   that later phase. */
+.kartei-tabs { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
+.kartei-tab { flex-shrink: 0; padding: 7px 14px; border: none; background: transparent; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; color: var(--text-2); border-radius: 7px; transition: all 0.15s; white-space: nowrap; }
+.kartei-tab.active { color: #0E5E56; background: #fff; font-weight: 700; box-shadow: 0 1px 3px rgba(16,24,29,0.12); }
+.kartei-tab.kartei-tab-locked { opacity: 0.55; cursor: default; }
+.kartei-tab:hover:not(.active):not(.kartei-tab-locked) { color: #0E5E56; background: #EAF4F1; }
+#kFollowupWarnung { margin: 0 14px 14px; background: #fffbeb; border-left: 4px solid #d97706; border-radius: 12px; padding: 10px 12px; }
+.k-filter-bar { padding: 10px 14px; border-bottom: 1px solid var(--border); background: #fafbfc; display: flex; flex-direction: column; gap: 8px; position: sticky; top: 0; z-index: 5; }
+.k-search-wrap { position: relative; }
+.k-search-icon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--text-3); display: flex; }
+.k-search-input { width: 100%; box-sizing: border-box; padding: 7px 10px 7px 30px; border: 1.5px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 12px; color: var(--text-1); outline: none; background: white; transition: border-color 0.15s; }
+.k-search-input:focus { border-color: #0E5E56; box-shadow: 0 0 0 3px rgba(14,94,86,0.1); }
+.k-year-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+.k-year-pill { padding: 4px 10px; border-radius: 20px; border: 1.5px solid var(--border); background: white; font-size: 11px; font-weight: 700; color: var(--text-2); cursor: pointer; transition: all 0.15s; font-family: inherit; }
+.k-year-pill.active { background: #0E5E56; border-color: #0E5E56; color: white; }
+.k-year-pill:hover:not(.active) { border-color: #0E5E56; color: #0E5E56; }
+.k-visit-count { font-size: 11px; color: var(--text-2); font-weight: 600; }
+.k-empty-state { text-align: center; padding: 32px 16px; color: var(--text-2); font-size: 13px; }
+.k-empty-icon { font-size: 32px; margin-bottom: 8px; }
+.k-visit { background: white; border-left: 4px solid #0E5E56; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin: 10px 14px; padding: 14px; transition: all 0.15s; }
+.k-visit-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.k-visit-date { font-size: 10px; font-weight: 700; color: white; background: #0E5E56; padding: 3px 8px; border-radius: 5px; font-family: 'IBM Plex Mono', monospace; }
+.k-visit-type { font-size: 11px; font-weight: 700; color: var(--text-1); background: #f1f5f9; padding: 3px 8px; border-radius: 5px; }
+.k-visit-diag { font-size: 12px; font-weight: 800; color: var(--text-1); margin-bottom: 4px; }
+.k-visit-notes { font-size: 11px; color: var(--text-2); line-height: 1.5; }
+.k-visit-therapy { font-size: 11px; font-weight: 700; color: #12746A; background: #EAF4F1; padding: 4px 8px; border-radius: 6px; margin-top: 6px; display: inline-block; }
+.k-form { padding: 16px 18px; }
+.k-form-group { margin-bottom: 12px; }
+.k-form-label { font-size: 11px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; display: block; }
+.k-form-input { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 9px; font-family: inherit; font-size: 12px; color: var(--text-1); outline: none; transition: all 0.15s; background: #f1f5f9; }
+.k-form-input:focus { border-color: #0E5E56; background: white; box-shadow: 0 0 0 3px rgba(14,94,86,0.12); }
+.k-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.k-form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.k-form-save { display: block; width: auto; min-width: 200px; margin: 4px auto 0; padding: 10px 26px; border: 1px solid #bfdbfe; border-radius: 12px; background: #EAF4F1; color: #0E5E56; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+.k-form-save:hover { background: #dcecea; }
+.k-form-save:disabled { opacity: 0.6; cursor: default; }
+.k-icd-results { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 4px; max-height: 220px; overflow-y: auto; box-shadow: 0 4px 16px rgba(0,0,0,0.12); z-index: 20; }
+.k-icd-result { padding: 9px 12px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #f1f5f9; }
+.k-icd-result:hover { background: #f8fafc; }
+
 /* DASHBOARD -- ported from doctor.html's own #view-dashboard header/stats-
    grid/dash-card rules. 'Fraunces' (the real .dash-title span font) is
    only ever @font-face'd in doctor.html's landing-page style block, which

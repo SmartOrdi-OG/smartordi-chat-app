@@ -3,6 +3,9 @@ import { Icon } from './icons';
 import { colorForName } from './lib/avatarColor';
 import { getNoShowCount, updatePatientCave } from './lib/patientsData';
 import { showToast } from './lib/toast';
+import KarteiVerlauf from './KarteiVerlauf';
+
+const LOCKED_TABS = ['Anamnese', 'Rezept', 'Mehr ▾'];
 
 const GESCHLECHT_LABELS = { m: 'Männlich', w: 'Weiblich', d: 'Divers' };
 
@@ -15,19 +18,22 @@ function KRow({ label, value }) {
   );
 }
 
-// Phase 4 of the doctor.html -> React port: the first slice of the Kartei
-// (digital patient record) -- its real Stammdaten card only, reusing data
-// already fetched for the Praxis roster plus a couple of fields that only
-// Kartei needs (Diagnosen/Allergie/Cave/no-show count). doctor.html's own
-// Kartei is far bigger than this (Verlauf/Anamnese/Rezept/Impfung/MKP/
-// Labor/Dokumente/Atteste/CSV+PDF export tabs, a permanently-docked
-// "windows-mode" desktop layout) -- all of that is deliberately deferred to
-// later phases, same incremental approach as secretary-app's own port.
+// Phase 4 of the doctor.html -> React port built the Kartei (digital
+// patient record)'s real Stammdaten card, reusing data already fetched for
+// the Praxis roster plus a couple of fields that only Kartei needs
+// (Diagnosen/Allergie/Cave/no-show count). Phase 7 added a real tab bar
+// (Verlauf active, Anamnese/Rezept/Mehr shown locked) and the Verlauf tab's
+// own visit-history list/"Neue Behandlung" form (KarteiVerlauf.jsx).
+// doctor.html's own Kartei is far bigger than this still (the full Anamnese
+// questionnaire, Impfung/MKP/Labor/Dokumente/Atteste/CSV+PDF export tabs, a
+// permanently-docked "windows-mode" desktop layout) -- all of that is
+// deliberately deferred to later phases, same incremental approach as
+// secretary-app's own port.
 // Presented as a single slide-in overlay on every screen size, rather than
 // doctor.html's own desktop-vs-mobile split (a permanently-docked sidebar
 // in "windows-mode", a full-screen slide-in elsewhere) -- that windows-mode
 // multi-window system doesn't exist in doctor-app yet.
-export default function KarteiPanel({ patient, onClose, onPatientUpdated }) {
+export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctorName }) {
   const [noShowCount, setNoShowCount] = useState(0);
   const [caveEditing, setCaveEditing] = useState(false);
   const [caveInput, setCaveInput] = useState(patient.cave || '');
@@ -76,6 +82,13 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated }) {
           <div className="kartei-patient-name">{name}</div>
           <div className="kartei-patient-meta">{patient.fach || 'Patient'}</div>
         </div>
+      </div>
+
+      <div className="kartei-tabs">
+        <button type="button" className="kartei-tab active">Verlauf</button>
+        {LOCKED_TABS.map((label) => (
+          <button type="button" key={label} className="kartei-tab kartei-tab-locked" disabled title="Noch nicht verfügbar">{label}</button>
+        ))}
       </div>
 
       <div className="kartei-body">
@@ -136,6 +149,8 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated }) {
             <div style={{ fontSize: 12, color: '#713f12', whiteSpace: 'pre-wrap' }}>{patient.legacyHistory}</div>
           </div>
         )}
+
+        <KarteiVerlauf patient={patient} doctorName={doctorName} />
       </div>
     </div>
   );
