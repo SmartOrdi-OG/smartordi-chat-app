@@ -60,6 +60,17 @@ export async function fetchPracticeSettings() {
   return data || null;
 }
 
+// Mirrors saveSinglePracticeField() -- one column at a time, same pattern
+// secretary-app's own lib/onlineBookingData.js/workingHoursData.js already
+// use for other single practices fields.
+export async function updatePracticeField(practiceId, field, value) {
+  const { error } = await sb.from('practices').update({ [field]: value }).eq('id', practiceId);
+  if (error) {
+    console.error('updatePracticeField failed', error);
+    throw error;
+  }
+}
+
 // On load, Supabase Auth itself persists the session (localStorage) --
 // this just re-resolves the real staff_profiles row for whatever session
 // comes back, mirroring login.html's own post-sign-in lookup.
