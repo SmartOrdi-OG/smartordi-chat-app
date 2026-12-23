@@ -8,7 +8,7 @@
     { "src": "/", "dest": "/index.html" },
     { "src": "/login", "dest": "/login.html" },
     { "src": "/register", "dest": "/register.html" },
-    { "src": "/doctor", "dest": "/doctor.html" },
+    { "src": "/doctor", "dest": "/doctor-app-dist/index.html" },
     { "src": "/patient", "dest": "/patient-app-dist/index.html" },
     { "src": "/patient-login", "dest": "/patient-app-dist/index.html" },
     { "src": "/patient-register/(.*)", "dest": "/patient-app-dist/index.html" },
