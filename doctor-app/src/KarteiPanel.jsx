@@ -4,8 +4,9 @@ import { colorForName } from './lib/avatarColor';
 import { getNoShowCount, updatePatientCave } from './lib/patientsData';
 import { showToast } from './lib/toast';
 import KarteiVerlauf from './KarteiVerlauf';
+import KarteiAnamnese from './KarteiAnamnese';
 
-const LOCKED_TABS = ['Anamnese', 'Rezept', 'Mehr ▾'];
+const LOCKED_TABS = ['Rezept', 'Mehr ▾'];
 
 const GESCHLECHT_LABELS = { m: 'Männlich', w: 'Weiblich', d: 'Divers' };
 
@@ -23,9 +24,11 @@ function KRow({ label, value }) {
 // the Praxis roster plus a couple of fields that only Kartei needs
 // (Diagnosen/Allergie/Cave/no-show count). Phase 7 added a real tab bar
 // (Verlauf active, Anamnese/Rezept/Mehr shown locked) and the Verlauf tab's
-// own visit-history list/"Neue Behandlung" form (KarteiVerlauf.jsx).
-// doctor.html's own Kartei is far bigger than this still (the full Anamnese
-// questionnaire, Impfung/MKP/Labor/Dokumente/Atteste/CSV+PDF export tabs, a
+// own visit-history list/"Neue Behandlung" form (KarteiVerlauf.jsx). Phase 8
+// made Anamnese a real, switchable tab too -- read-only display of the
+// patient's own submitted questionnaire (KarteiAnamnese.jsx); doctor-side
+// editing stays deferred. doctor.html's own Kartei is far bigger than this
+// still (Rezept/Impfung/MKP/Labor/Dokumente/Atteste/CSV+PDF export tabs, a
 // permanently-docked "windows-mode" desktop layout) -- all of that is
 // deliberately deferred to later phases, same incremental approach as
 // secretary-app's own port.
@@ -34,6 +37,7 @@ function KRow({ label, value }) {
 // in "windows-mode", a full-screen slide-in elsewhere) -- that windows-mode
 // multi-window system doesn't exist in doctor-app yet.
 export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctorName }) {
+  const [activeTab, setActiveTab] = useState('verlauf');
   const [noShowCount, setNoShowCount] = useState(0);
   const [caveEditing, setCaveEditing] = useState(false);
   const [caveInput, setCaveInput] = useState(patient.cave || '');
@@ -85,72 +89,79 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
       </div>
 
       <div className="kartei-tabs">
-        <button type="button" className="kartei-tab active">Verlauf</button>
+        <button type="button" className={`kartei-tab${activeTab === 'verlauf' ? ' active' : ''}`} onClick={() => setActiveTab('verlauf')}>Verlauf</button>
+        <button type="button" className={`kartei-tab${activeTab === 'anamnese' ? ' active' : ''}`} onClick={() => setActiveTab('anamnese')}>Anamnese</button>
         {LOCKED_TABS.map((label) => (
           <button type="button" key={label} className="kartei-tab kartei-tab-locked" disabled title="Noch nicht verfügbar">{label}</button>
         ))}
       </div>
 
       <div className="kartei-body">
-        <div className="k-section">
-          <div className="k-section-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
-            Stammdaten — vom Patienten ausgefüllt
-          </div>
-          <KRow label="Name" value={name} />
-          <KRow label="Geburtsdatum" value={patient.dob ? `${dobFmt} (${age} J.)` : null} />
-          <KRow label="Geschlecht" value={GESCHLECHT_LABELS[patient.geschlecht]} />
-          <KRow label="Telefon" value={patient.tel} />
-          <KRow label="Adresse" value={patient.adresse} />
-        </div>
-
-        <div className="k-section">
-          <div className="k-section-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
-            Versicherung
-          </div>
-          <KRow label="Träger" value={patient.versicherung} />
-          <KRow label="SV-Nummer" value={patient.svnr} />
-          {noShowCount > 0 && <KRow label="Versäumte Termine" value={noShowCount} />}
-        </div>
-
-        <div className="k-section">
-          <div className="k-section-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
-            Medizinische Hinweise
-          </div>
-          <KRow label="Blutgruppe" value={patient.blutgruppe} />
-          <KRow label="Diagnosen" value={patient.diagnosen} />
-          {patient.allergie && <div className="k-alert">{patient.allergie}</div>}
-          {!caveEditing && patient.cave && <div className="k-alert" style={{ background: '#fef2f2', border: '1px solid #fca5a5', color: '#7f1d1d' }}>⚠ CAVE: {patient.cave}</div>}
-          {!caveEditing && (
-            <div style={{ marginTop: 6 }}>
-              <button type="button" onClick={() => { setCaveInput(patient.cave || ''); setCaveEditing(true); }} style={{ background: 'none', border: 'none', color: '#0E5E56', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>✎ Cave-Hinweis bearbeiten</button>
-            </div>
-          )}
-          {caveEditing && (
-            <div style={{ marginTop: 8 }}>
-              <textarea
-                rows={2} value={caveInput} onChange={(e) => setCaveInput(e.target.value)}
-                placeholder="z.B. Patient reagiert aggressiv, Hörgerät - laut ansprechen ..."
-                style={{ width: '100%', boxSizing: 'border-box', fontSize: 12.5, fontFamily: 'inherit', padding: 8, border: '1px solid var(--border)', borderRadius: 8, resize: 'vertical' }}
-              />
-              <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-                <button type="button" className="btn-primary" style={{ padding: '6px 16px', fontSize: 12.5 }} disabled={savingCave} onClick={saveCave}>{savingCave ? 'Speichert...' : 'Speichern'}</button>
-                <button type="button" className="btn-secondary" style={{ padding: '6px 16px', fontSize: 12.5 }} onClick={() => setCaveEditing(false)}>Abbrechen</button>
+        {activeTab === 'verlauf' && (
+          <>
+            <div className="k-section">
+              <div className="k-section-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                Stammdaten — vom Patienten ausgefüllt
               </div>
+              <KRow label="Name" value={name} />
+              <KRow label="Geburtsdatum" value={patient.dob ? `${dobFmt} (${age} J.)` : null} />
+              <KRow label="Geschlecht" value={GESCHLECHT_LABELS[patient.geschlecht]} />
+              <KRow label="Telefon" value={patient.tel} />
+              <KRow label="Adresse" value={patient.adresse} />
             </div>
-          )}
-        </div>
 
-        {patient.legacyHistory && (
-          <div className="k-section" style={{ background: '#fefce8', borderLeft: '4px solid #ca8a04' }}>
-            <div className="k-section-title" style={{ color: '#854d0e', borderBottomColor: '#ca8a04' }}>Übernommen aus Altsystem — bitte prüfen</div>
-            <div style={{ fontSize: 12, color: '#713f12', whiteSpace: 'pre-wrap' }}>{patient.legacyHistory}</div>
-          </div>
+            <div className="k-section">
+              <div className="k-section-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+                Versicherung
+              </div>
+              <KRow label="Träger" value={patient.versicherung} />
+              <KRow label="SV-Nummer" value={patient.svnr} />
+              {noShowCount > 0 && <KRow label="Versäumte Termine" value={noShowCount} />}
+            </div>
+
+            <div className="k-section">
+              <div className="k-section-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
+                Medizinische Hinweise
+              </div>
+              <KRow label="Blutgruppe" value={patient.blutgruppe} />
+              <KRow label="Diagnosen" value={patient.diagnosen} />
+              {patient.allergie && <div className="k-alert">{patient.allergie}</div>}
+              {!caveEditing && patient.cave && <div className="k-alert" style={{ background: '#fef2f2', border: '1px solid #fca5a5', color: '#7f1d1d' }}>⚠ CAVE: {patient.cave}</div>}
+              {!caveEditing && (
+                <div style={{ marginTop: 6 }}>
+                  <button type="button" onClick={() => { setCaveInput(patient.cave || ''); setCaveEditing(true); }} style={{ background: 'none', border: 'none', color: '#0E5E56', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>✎ Cave-Hinweis bearbeiten</button>
+                </div>
+              )}
+              {caveEditing && (
+                <div style={{ marginTop: 8 }}>
+                  <textarea
+                    rows={2} value={caveInput} onChange={(e) => setCaveInput(e.target.value)}
+                    placeholder="z.B. Patient reagiert aggressiv, Hörgerät - laut ansprechen ..."
+                    style={{ width: '100%', boxSizing: 'border-box', fontSize: 12.5, fontFamily: 'inherit', padding: 8, border: '1px solid var(--border)', borderRadius: 8, resize: 'vertical' }}
+                  />
+                  <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+                    <button type="button" className="btn-primary" style={{ padding: '6px 16px', fontSize: 12.5 }} disabled={savingCave} onClick={saveCave}>{savingCave ? 'Speichert...' : 'Speichern'}</button>
+                    <button type="button" className="btn-secondary" style={{ padding: '6px 16px', fontSize: 12.5 }} onClick={() => setCaveEditing(false)}>Abbrechen</button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {patient.legacyHistory && (
+              <div className="k-section" style={{ background: '#fefce8', borderLeft: '4px solid #ca8a04' }}>
+                <div className="k-section-title" style={{ color: '#854d0e', borderBottomColor: '#ca8a04' }}>Übernommen aus Altsystem — bitte prüfen</div>
+                <div style={{ fontSize: 12, color: '#713f12', whiteSpace: 'pre-wrap' }}>{patient.legacyHistory}</div>
+              </div>
+            )}
+
+            <KarteiVerlauf patient={patient} doctorName={doctorName} />
+          </>
         )}
 
-        <KarteiVerlauf patient={patient} doctorName={doctorName} />
+        {activeTab === 'anamnese' && <KarteiAnamnese patient={patient} />}
       </div>
     </div>
   );

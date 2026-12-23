@@ -201,6 +201,24 @@ body {
 .k-icd-result { padding: 9px 12px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #f1f5f9; }
 .k-icd-result:hover { background: #f8fafc; }
 
+/* KARTEI ANAMNESE (Phase 8) -- read-only collapse bar + section rows/GFB
+   list, ported from doctor.html's own anamneseToggleBar/ktab-hero/gfb-q
+   rules (teal gradient hero bar instead of its own blue theme, to match
+   Kartei's teal palette everywhere else). */
+.anamnese-toggle-bar { cursor: pointer; background: linear-gradient(135deg,#0E5E56,#12746A); border-radius: 14px; padding: 16px; margin: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.anamnese-toggle-title { font-size: 13px; font-weight: 800; color: white; }
+.anamnese-toggle-sub { font-size: 11px; color: rgba(255,255,255,0.8); margin-top: 2px; }
+.anamnese-toggle-highlights { font-size: 11px; color: #fef9c3; margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anamnese-toggle-arrow { color: white; font-size: 14px; flex-shrink: 0; }
+.k-gfb-filter { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-2); cursor: pointer; margin-bottom: 8px; }
+.k-gfb-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.k-gfb-row:last-child { border-bottom: none; }
+.k-gfb-row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.k-gfb-question { font-size: 12px; color: var(--text-1); flex: 1; line-height: 1.4; }
+.k-gfb-pill { font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 20px; background: #f1f5f9; color: var(--text-2); flex-shrink: 0; }
+.k-gfb-pill.ja { background: #fef9c3; color: #854d0e; }
+.k-gfb-detail { font-size: 11.5px; color: var(--text-2); margin-top: 4px; }
+
 /* DASHBOARD -- ported from doctor.html's own #view-dashboard header/stats-
    grid/dash-card rules. 'Fraunces' (the real .dash-title span font) is
    only ever @font-face'd in doctor.html's landing-page style block, which
