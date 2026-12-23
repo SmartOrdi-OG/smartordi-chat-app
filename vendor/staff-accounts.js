@@ -315,8 +315,16 @@ async function completePendingPracticeRegistration(user){
     id:practiceId, name:m.ordination, adresse:m.adresse, tel:m.tel, plan:m.plan||'standard', trial_start:new Date().toISOString(),
   });
   if(practiceError) return {success:false, stage:'practice', error:practiceError};
+  // Kürzel for daily login (supabase/phase91_staff_username_login.sql) --
+  // generated server-side since uniqueness has to be checked across every
+  // practice, not just this brand-new one (RLS would otherwise hide every
+  // other practice's rows from a client-side check). A null here (e.g. the
+  // RPC failing) just leaves this account without one -- harmless, since
+  // login.html's Kürzel lookup simply won't match anything and this account
+  // still works by e-mail, same as before this feature existed.
+  const {data:suggestedUsername}=await sb.rpc('suggest_staff_username',{p_vorname:m.vorname, p_nachname:m.nachname});
   const {error:profileError}=await sb.from('staff_profiles').insert({
-    id:user.id, vorname:m.vorname, nachname:m.nachname, role:'arzt', fach:m.fach, is_admin:true, email:user.email, practice_id:practiceId,
+    id:user.id, vorname:m.vorname, nachname:m.nachname, role:'arzt', fach:m.fach, is_admin:true, email:user.email, practice_id:practiceId, username:suggestedUsername||null,
   });
   if(profileError) return {success:false, stage:'profile', error:profileError};
   const fullName=(m.titel?m.titel+' ':'')+m.vorname+' '+m.nachname;
