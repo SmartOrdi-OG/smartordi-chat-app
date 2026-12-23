@@ -3,8 +3,27 @@ import { Icon } from './icons';
 import { getMessagesForPatient, sendMessageToPatient } from './lib/patientsData';
 import { colorForName } from './lib/avatarColor';
 import { showToast } from './lib/toast';
+import { getPatientDocumentFile, triggerFileDownload } from './lib/documentsData';
 import KarteiPanel from './KarteiPanel';
 import { WeiterleitenModal, UeberweisenModal } from './PatientOverviewActions';
+
+// Mirrors doctor.html's msgRowHtml()'s 'doc'/'uw' branches -- a document
+// attached to a chat message (a patient's own upload, or a generated
+// Rezept/Überweisung/Attest sent instead of printed). Clickable only once
+// a real docId exists (downloadKarteiDocument() reads patient_documents).
+function DocCard({ m, onDownload, downloading }) {
+  return (
+    <div className="doc-msg" onClick={m.docId ? () => onDownload(m) : undefined} style={m.docId ? { cursor: downloading ? 'wait' : 'pointer' } : undefined}>
+      <span className="doc-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>
+      </span>
+      <div className="doc-info">
+        <div className="doc-name">{m.filename}</div>
+        <div className="doc-size">{m.sub || 'PDF'}</div>
+      </div>
+    </div>
+  );
+}
 
 // Mirrors doctor.html's own clinic chat pane (#view-clinic's chat-area),
 // simplified for this phase: plain text messages only, no Aktionen menu
@@ -94,6 +113,21 @@ export default function PatientChatPane({ patient: initialPatient, onBack, docto
 
   const name = patient.fullName || patient.name || '?';
   const color = colorForName(name);
+  const [downloadingId, setDownloadingId] = useState(null);
+
+  async function handleDownloadDoc(m) {
+    if (!m.docId || downloadingId) return;
+    setDownloadingId(m.docId);
+    try {
+      const file = await getPatientDocumentFile(m.docId);
+      if (!file || !file.base64) { showToast('Dokument konnte nicht geladen werden', 'error'); return; }
+      await triggerFileDownload(file.filename || m.filename, file.mimeType, file.base64);
+    } catch {
+      showToast('Dokument konnte nicht geladen werden', 'error');
+    } finally {
+      setDownloadingId(null);
+    }
+  }
 
   async function handleSend() {
     const text = input.trim();
@@ -140,7 +174,16 @@ export default function PatientChatPane({ patient: initialPatient, onBack, docto
             <div key={m.id} className={`msg-row${m.out ? ' out' : ''}`}>
               {!m.out && <div className="avatar" style={{ width: 28, height: 28, fontSize: 11, background: color, marginBottom: 2 }}>{name[0]}</div>}
               <div>
-                <div className="msg-bubble">{m.text}</div>
+                {m.type === 'doc' && (
+                  <div className="msg-bubble"><DocCard m={m} onDownload={handleDownloadDoc} downloading={downloadingId === m.docId} /></div>
+                )}
+                {m.type === 'uw' && (
+                  <div className="msg-bubble">
+                    {m.text}
+                    <div style={{ marginTop: 6 }}><DocCard m={m} onDownload={handleDownloadDoc} downloading={downloadingId === m.docId} /></div>
+                  </div>
+                )}
+                {m.type !== 'doc' && m.type !== 'uw' && <div className="msg-bubble">{m.text}</div>}
                 <span className="msg-time">{m.time}</span>
               </div>
             </div>

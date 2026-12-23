@@ -3,7 +3,7 @@ import { useLanguage } from './LanguageContext';
 import { renderSystemMessage, localizedDate, monthsShort, dayLabels } from './lib/i18n';
 import { patientLogout } from './lib/patientAuth';
 import {
-  patientGetArztRoster, patientGetBookingEnabled, patientGetDocuments,
+  patientGetArztRoster, patientGetBookingEnabled, patientGetDocumentFile, patientGetDocuments,
   patientGetImpfungen, patientGetMessages, patientGetMkpExams, patientGetProfiles,
   patientGetTermine, patientGetWorkingHours, patientSendMessage, patientSwitchProfile,
 } from './lib/patientData';
@@ -176,10 +176,31 @@ function TermineTab({ termine, loading, arzte, workingHours, bookingEnabled, pro
   );
 }
 
+// Mirrors patient.html's own msgRowHtml() 'doc'/'uw' branches -- a document
+// attached to a chat message (an upload the patient sent, or a generated
+// Rezept/Überweisung/Attest the practice sent instead of printed). Opens in
+// a new tab rather than forcing a download, same as DokumenteTab's own
+// handleOpen() (the patient is far more likely to be on a phone here than
+// in the Dokumente tab's own desktop-leaning document list).
+function DocCard({ m, onOpen, opening }) {
+  return (
+    <div className="doc-msg" onClick={m.docId ? () => onOpen(m) : undefined} style={m.docId ? { cursor: opening ? 'wait' : 'pointer' } : undefined}>
+      <span className="doc-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>
+      </span>
+      <div className="doc-info">
+        <div className="doc-name">{m.filename}</div>
+        <div className="doc-size">{m.sub || 'PDF'}</div>
+      </div>
+    </div>
+  );
+}
+
 function ChatTab({ messages, loading, onSent, doctor }) {
   const { t } = useLanguage();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [openingId, setOpeningId] = useState(null);
 
   async function handleSend(e) {
     e.preventDefault();
@@ -191,6 +212,24 @@ function ChatTab({ messages, loading, onSent, doctor }) {
       onSent();
     } finally {
       setSending(false);
+    }
+  }
+
+  async function handleOpenDoc(m) {
+    if (!m.docId || openingId) return;
+    setOpeningId(m.docId);
+    try {
+      const file = await patientGetDocumentFile(m.docId);
+      if (!file || !file.base64) return;
+      const byteChars = atob(file.base64);
+      const bytes = new Uint8Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) bytes[i] = byteChars.charCodeAt(i);
+      const blob = new Blob([bytes], { type: file.mimeType || 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } finally {
+      setOpeningId(null);
     }
   }
 
@@ -212,7 +251,14 @@ function ChatTab({ messages, loading, onSent, doctor }) {
         {messages.map((m, i) => (
           <div key={i} className={`msg-row ${m.dir === 'out' ? 'out' : ''}`}>
             <div className="msg-bubble">
-              <div>{renderMessageText(m)}</div>
+              {m.type === 'doc' && <DocCard m={m} onOpen={handleOpenDoc} opening={openingId === m.docId} />}
+              {m.type === 'uw' && (
+                <>
+                  <div>{renderMessageText(m)}</div>
+                  <div style={{ marginTop: 6 }}><DocCard m={m} onOpen={handleOpenDoc} opening={openingId === m.docId} /></div>
+                </>
+              )}
+              {m.type !== 'doc' && m.type !== 'uw' && <div>{renderMessageText(m)}</div>}
               <div className="msg-time">{m.time}</div>
             </div>
           </div>

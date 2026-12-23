@@ -521,3 +521,13 @@ body.windows-mode .k-row { font-size: 15px; }
 .plan-card-bullet { font-size: 13px; color: #475569; display: flex; align-items: center; gap: 4px; }
 .team-member-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
 .team-admin-badge { font-size: 12px; font-weight: 700; color: var(--primary); background: #EAF4F1; padding: 2px 6px; border-radius: 6px; margin-left: 4px; }
+
+/* CHAT DOCUMENT CARD (Phase 23) -- a document/PDF attached to a chat
+   message (patient upload, or a generated Rezept/Überweisung/Attest sent
+   instead of printed), ported 1:1 from doctor.html's own .doc-msg/.doc-icon/
+   .doc-info/.doc-name/.doc-size. */
+.doc-msg { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #f8fafc; border-radius: 10px; border: 1px solid var(--border); max-width: 240px; }
+.doc-icon { flex-shrink: 0; }
+.doc-info { flex: 1; min-width: 0; }
+.doc-name { font-size: 13px; font-weight: 700; overflow-wrap: break-word; word-break: break-word; }
+.doc-size { font-size: 11px; opacity: 0.7; }
