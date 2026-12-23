@@ -166,12 +166,12 @@ body{
 
   <div class="login-card">
   <div id="normalLoginForm">
-  <div class="error-msg" id="errorMsg"><span>!</span><span id="errorText">Falscher Benutzername oder Passwort.</span></div>
+  <div class="error-msg" id="errorMsg"><span>!</span><span id="errorText">Falsches Kürzel oder Passwort.</span></div>
 
   <div class="form-group">
     <div class="input-wrap">
       <span class="input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-      <input type="email" class="form-input" id="email" placeholder="arzt@ordination.at" autocomplete="email"
+      <input type="text" class="form-input" id="email" placeholder="Kürzel (z. B. ASA)" autocomplete="username"
         onkeydown="if(event.key==='Enter')document.getElementById('password').focus()">
     </div>
   </div>
@@ -295,13 +295,25 @@ function togglePw(){
 }
 
 async function doLogin(){
-  const email=document.getElementById('email').value.trim();
+  const loginInput=document.getElementById('email').value.trim();
   const p=document.getElementById('password').value;
-  if(!email||!p)return;
+  if(!loginInput||!p)return;
   const btn=document.getElementById('loginBtn');
   document.getElementById('btnText').style.display='none';
   document.getElementById('spinner').style.display='block';
   btn.classList.add('loading');
+
+  // Daily login is by Kürzel (supabase/phase91_staff_username_login.sql),
+  // not the full e-mail address -- resolve it to the real e-mail Supabase
+  // Auth actually needs. A typed value with "@" is treated as a literal
+  // e-mail instead (keeps the old behavior working for anyone who still
+  // has it memorized, and for an unknown Kürzel this just falls through to
+  // the same generic wrong-credentials error below, same as a typo would).
+  let email=loginInput;
+  if(!loginInput.includes('@')){
+    const {data:resolvedEmail}=await sb.rpc('resolve_staff_login_email',{p_username:loginInput});
+    if(resolvedEmail) email=resolvedEmail;
+  }
 
   const {data:signInData,error:signInError}=await sb.auth.signInWithPassword({email,password:p});
   if(signInError||!signInData.user){
@@ -315,13 +327,15 @@ async function doLogin(){
     document.getElementById('errorText').textContent=
       (signInError&&(signInError.code==='email_not_confirmed'||/email not confirmed/i.test(signInError.message||'')))
         ? 'Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse über den Link, den wir Ihnen gesendet haben.'
-        : 'Falsche E-Mail oder Passwort.';
+        : 'Falsches Kürzel oder Passwort.';
     document.getElementById('errorMsg').classList.add('show');
     document.getElementById('password').value='';
     return;
   }
+  let isFreshPracticeSignup=false;
   let {data:profile,error:profileError}=await sb.from('staff_profiles').select('*').eq('id',signInData.user.id).single();
   if((profileError||!profile)&&signInData.user.user_metadata&&signInData.user.user_metadata.pending_practice_registration){
+    isFreshPracticeSignup=true;
     // register.html deferred creating the practices/staff_profiles rows
     // until a real authenticated session exists (see
     // completePendingPracticeRegistration() in vendor/staff-accounts.js) --
@@ -352,7 +366,18 @@ async function doLogin(){
   // post-login redirect pointed straight at the real filename instead, so
   // the address bar always showed "...html" right after logging in even
   // though a clean alias was one line away.
-  window.location.href=profile.role==='arzt'?'/doctor':'/secretary';
+  const loginRedirectUrl=profile.role==='arzt'?'/doctor':'/secretary';
+  // Same one-time Kürzel notice as acceptStaffInvite() (phase91) -- only
+  // on the very first login right after registering a brand-new practice,
+  // never on an ordinary daily login.
+  if(isFreshPracticeSignup&&profile.username){
+    document.getElementById('btnText').textContent='Ihr Kürzel für die tägliche Anmeldung: '+profile.username;
+    document.getElementById('btnText').style.display='block';
+    document.getElementById('spinner').style.display='none';
+    setTimeout(()=>{ window.location.href=loginRedirectUrl; },4000);
+    return;
+  }
+  window.location.href=loginRedirectUrl;
 }
 function resetLoginUI(){
   const btn=document.getElementById('loginBtn');
@@ -368,7 +393,10 @@ function resetLoginUI(){
 function showForgotPassword(){
   document.getElementById('normalLoginForm').style.display='none';
   document.getElementById('forgotPwForm').style.display='block';
-  document.getElementById('forgotPwEmail').value=document.getElementById('email').value;
+  // The login field usually holds a Kürzel now, not an e-mail (phase91) --
+  // only prefill if what's there actually looks like one.
+  const loginFieldValue=document.getElementById('email').value;
+  document.getElementById('forgotPwEmail').value=loginFieldValue.includes('@')?loginFieldValue:'';
   document.getElementById('forgotPwEmail').focus();
 }
 function backToLoginFromForgot(){
@@ -559,9 +587,16 @@ async function acceptStaffInvite(){
   }
   const fullName=vorname+' '+nachname;
   sessionStorage.setItem('smartordi_user',JSON.stringify({role:staffInviteInfo.role,name:fullName,username:userId,isAdmin:false}));
-  // Same clean-path fix as the other post-login redirects above -- see
-  // their own comment.
-  window.location.href=staffInviteInfo.role==='arzt'?'/doctor':'/secretary';
+  // consume_staff_invite (phase91) returns the Kürzel it auto-generated for
+  // this new account instead of a plain boolean now -- show it once here
+  // (daily login uses it instead of the e-mail from here on, and this is
+  // the only moment there's any reason to look for it), with a short pause
+  // before the normal redirect so there's actually time to read it.
+  document.getElementById('inviteSub').textContent='Konto erstellt. Ihr Kürzel für die tägliche Anmeldung: '+consumed;
+  document.getElementById('inviteFields').style.display='none';
+  setTimeout(()=>{
+    window.location.href=staffInviteInfo.role==='arzt'?'/doctor':'/secretary';
+  },4000);
 }
 
 // ?expired=1 -- doctor.html/secretary.html redirect here when they detect

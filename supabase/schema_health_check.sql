@@ -629,4 +629,26 @@ select 'anonymized practice fully purged', coalesce(p.id::text, 'none'),
 from (select 1) one
 left join public.practices p on p.retention_status = 'anonymized'
 
+union all
+
+-- ══════════════════════════════════════════════════════════════
+-- 9) Staff Kürzel login (phase91_staff_username_login.sql) -- every
+-- staff_profiles row needs a non-null username so nobody is stuck typing
+-- their e-mail forever, and resolve_staff_login_email() must exist for
+-- login.html's pre-auth username->e-mail lookup to work at all.
+-- ══════════════════════════════════════════════════════════════
+select 'every staff_profiles row has a username (Kürzel)', 'staff_profiles',
+  case when not exists (select 1 from public.staff_profiles where username is null)
+       then 'OK' else 'MISSING -- some staff_profiles row(s) have no username: rerun phase91''s backfill do $$ ... $$ block' end
+
+union all
+
+select 'resolve_staff_login_email() exists + anon can execute it', 'resolve_staff_login_email',
+  case when exists (
+    select 1 from information_schema.routines where routine_schema='public' and routine_name='resolve_staff_login_email'
+  ) and exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema='public' and routine_name='resolve_staff_login_email' and grantee='anon' and privilege_type='EXECUTE'
+  ) then 'OK' else 'MISSING -- rerun phase91_staff_username_login.sql: login.html''s Kürzel login cannot resolve a username to an e-mail without this' end
+
 order by check_type, name;
