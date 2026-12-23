@@ -133,7 +133,8 @@ Deno.serve(async (req: Request) => {
   const { error: insertErr } = await admin.from("staff_profiles").insert({
     id: created.user.id,
     vorname, nachname,
-    full_name: `${vorname} ${nachname}`,
+    // full_name is a GENERATED ALWAYS column (vorname || ' ' || nachname)
+    // -- inserting it explicitly fails outright, it's never a value to set.
     role, fach,
     is_admin: false,
     email: finalEmail,
