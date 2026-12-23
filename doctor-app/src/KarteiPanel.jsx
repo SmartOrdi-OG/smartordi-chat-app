@@ -10,6 +10,8 @@ import KarteiImpfung from './KarteiImpfung';
 import KarteiDokumente from './KarteiDokumente';
 import KarteiLabor from './KarteiLabor';
 import KarteiMkp from './KarteiMkp';
+import KarteiPflegefreistellung from './KarteiPflegefreistellung';
+import KarteiArbeitsunfaehigkeit from './KarteiArbeitsunfaehigkeit';
 
 const LOCKED_TABS = ['Mehr ▾'];
 
@@ -43,9 +45,12 @@ function KRow({ label, value }) {
 // (category='befund') plus read-only imported patient_lab_results values.
 // Phase 13 added MKP (KarteiMkp.jsx) -- the 13 standard Austrian
 // pediatric checkups (mkp_untersuchungen), staff-only, never shown to
-// the patient.
+// the patient. Phase 14 added the two Atteste tabs
+// (KarteiPflegefreistellung.jsx/KarteiArbeitsunfaehigkeit.jsx) --
+// Pflegefreistellung (§16 UrlG) and Arbeitsunfähigkeitsmeldung, each with
+// Drucken/Per Chat senden, same pattern as Rezept.
 // doctor.html's own Kartei is far bigger than this still (
-// Atteste/Überweisung/CSV+PDF export tabs, a permanently-docked
+// Überweisung/CSV+PDF export tabs, a permanently-docked
 // "windows-mode" desktop layout) -- all of that is deliberately deferred
 // to later phases, same incremental approach as secretary-app's own port.
 // Presented as a single slide-in overlay on every screen size, rather than
@@ -112,6 +117,8 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         <button type="button" className={`kartei-tab${activeTab === 'dokumente' ? ' active' : ''}`} onClick={() => setActiveTab('dokumente')}>Dokumente</button>
         <button type="button" className={`kartei-tab${activeTab === 'labor' ? ' active' : ''}`} onClick={() => setActiveTab('labor')}>Labor</button>
         <button type="button" className={`kartei-tab${activeTab === 'mkp' ? ' active' : ''}`} onClick={() => setActiveTab('mkp')}>MKP</button>
+        <button type="button" className={`kartei-tab${activeTab === 'pflegefreistellung' ? ' active' : ''}`} onClick={() => setActiveTab('pflegefreistellung')}>Pflegefreistellung</button>
+        <button type="button" className={`kartei-tab${activeTab === 'arbeitsunfaehigkeit' ? ' active' : ''}`} onClick={() => setActiveTab('arbeitsunfaehigkeit')}>Arbeitsunfähigkeit</button>
         {LOCKED_TABS.map((label) => (
           <button type="button" key={label} className="kartei-tab kartei-tab-locked" disabled title="Noch nicht verfügbar">{label}</button>
         ))}
@@ -188,6 +195,8 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         {activeTab === 'dokumente' && <KarteiDokumente patient={patient} doctorId={doctorId} />}
         {activeTab === 'labor' && <KarteiLabor patient={patient} doctorId={doctorId} />}
         {activeTab === 'mkp' && <KarteiMkp patient={patient} doctorId={doctorId} />}
+        {activeTab === 'pflegefreistellung' && <KarteiPflegefreistellung patient={patient} doctorId={doctorId} />}
+        {activeTab === 'arbeitsunfaehigkeit' && <KarteiArbeitsunfaehigkeit patient={patient} doctorId={doctorId} />}
       </div>
     </div>
   );
