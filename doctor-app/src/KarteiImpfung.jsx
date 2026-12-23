@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import { VACCINE_NAMES, VACCINE_DOSE_LABELS, getImpfungenForPatient, addImpfungEntry } from './lib/impfungenData';
 import { dueVaccinationsForPatient } from './lib/vaccineSchedule';
+import { getDismissedVaccines, dismissVaccineForPatient } from './lib/vaccineDismissals';
+import { loadImpfPreise, setVaccinePrice } from './lib/impfPreise';
 import { openPdfAndPrint } from './lib/rezeptData';
 import { showToast } from './lib/toast';
 
@@ -36,30 +38,49 @@ function ImpfEintrag({ imp }) {
 // here verbatim). Shows the patient's real vaccination history, a due-
 // vaccines warning banner, an inline "Neue Impfung eintragen" form, and a
 // Drucken action that builds the same plain Impfpass PDF doctor.html
-// prints. Per-vaccine price-setting and the "nicht mehr anzeigen" dismiss
-// button doctor.html's own due-list offers (vendor/kartei-impfung.js's
-// setVaccinePrice()/dismissVaccineDue(), supabase/phase57_vaccine_
-// dismissals.sql) stay deferred -- secondary niceties around a list this
-// phase already shows in full.
+// prints. Phase 26 adds the due-list's own per-vaccine "Preis" field
+// (vendor's setVaccinePrice()/loadImpfPreise() -- a per-device localStorage
+// list, no behavior change) and its "nicht mehr anzeigen" × dismiss button
+// (vendor's dismissVaccineDue(), supabase/phase57_vaccine_dismissals.sql).
 export default function KarteiImpfung({ patient, doctorId }) {
   const [impfungen, setImpfungen] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [dismissed, setDismissed] = useState(new Set());
+  const [preise, setPreise] = useState(() => loadImpfPreise());
 
   useEffect(() => {
     setLoading(true);
     setForm(emptyForm());
     let cancelled = false;
-    getImpfungenForPatient(patient.id).then((data) => {
+    Promise.all([getImpfungenForPatient(patient.id), getDismissedVaccines(patient.id)]).then(([data, dismissedSet]) => {
       if (cancelled) return;
       setImpfungen(data);
+      setDismissed(dismissedSet);
       setLoading(false);
     });
     return () => { cancelled = true; };
   }, [patient.id]);
 
-  const due = useMemo(() => dueVaccinationsForPatient(patient.dob, impfungen), [patient.dob, impfungen]);
+  const due = useMemo(
+    () => dueVaccinationsForPatient(patient.dob, impfungen).filter((d) => !dismissed.has(d.vaccine)),
+    [patient.dob, impfungen, dismissed],
+  );
+
+  function handlePriceChange(vaccine, value) {
+    setVaccinePrice(vaccine, value);
+    setPreise((p) => ({ ...p, [vaccine]: value.trim() }));
+  }
+
+  async function handleDismiss(vaccine) {
+    try {
+      await dismissVaccineForPatient(patient.id, vaccine, doctorId);
+      setDismissed((d) => new Set(d).add(vaccine));
+    } catch {
+      showToast('✗ Ausblenden fehlgeschlagen', 'error');
+    }
+  }
 
   async function handleSave() {
     let vaccineName = form.name;
@@ -124,7 +145,26 @@ export default function KarteiImpfung({ patient, doctorId }) {
         <div className="k-impf-warnung">
           <div className="k-impf-warnung-title">⚠ Fällige Impfungen</div>
           {due.map((d, i) => (
-            <div key={i} className="k-impf-warnung-row">{d.vaccine} — {d.detail}</div>
+            <div key={i} className="k-impf-warnung-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <span>{d.vaccine} — {d.detail}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                <input
+                  type="text"
+                  value={preise[d.vaccine] || ''}
+                  placeholder="Preis"
+                  onChange={(e) => handlePriceChange(d.vaccine, e.target.value)}
+                  style={{ width: 80, padding: '4px 6px', border: '1.5px solid #fecaca', borderRadius: 6, fontSize: 11, textAlign: 'right', background: 'white' }}
+                />
+                <button
+                  type="button"
+                  title="Nicht mehr anzeigen"
+                  onClick={() => handleDismiss(d.vaccine)}
+                  style={{ width: 22, height: 22, border: 'none', background: 'transparent', color: '#991b1b', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 6, flexShrink: 0 }}
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            </div>
           ))}
         </div>
       )}
