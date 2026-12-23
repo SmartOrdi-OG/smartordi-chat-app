@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchPracticeSettings, updatePracticeField } from './lib/staffAuth';
 import { showToast } from './lib/toast';
 import { ensureLabEmailToken, labInboundEmailAddress } from './lib/labEmail';
@@ -6,6 +6,7 @@ import { PLAN_FEATURES, getPlanKey, hasActiveStripeSubscription } from './lib/pl
 import { invokeBillingFunction } from './lib/billing';
 import { countDistinctPatientsWithCompletedVisitSince } from './lib/termineData';
 import { listTeamMembers } from './lib/teamData';
+import { saveStaffSignature, fileToDataUrl, removeStempelBackground } from './lib/signatureData';
 import StaffInviteModal from './StaffInviteModal';
 
 function PraxisField({ label, value, onCommit, readOnly }) {
@@ -31,6 +32,197 @@ function InfoToggle({ open, onToggle }) {
     <button type="button" className={`settings-info-toggle${open ? ' is-open' : ''}`} onClick={onToggle} aria-label="Mehr erfahren">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
     </button>
+  );
+}
+
+function isCanvasBlank(canvas) {
+  const blank = document.createElement('canvas');
+  blank.width = canvas.width;
+  blank.height = canvas.height;
+  return canvas.toDataURL('image/png') === blank.toDataURL('image/png');
+}
+
+// Mirrors vendor/kartei-signature.js's initSigCanvas()/clearSig()/saveSig()
+// -- a hand-drawn signature (mouse or touch), same scale-corrected
+// coordinate mapping (the canvas's own backing resolution vs. its
+// displayed CSS size can differ).
+function SignatureCanvas({ onSave, saving }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    let drawing = false;
+    let last = { x: 0, y: 0 };
+
+    function getPos(e) {
+      const r = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / r.width;
+      const scaleY = canvas.height / r.height;
+      const src = e.touches ? e.touches[0] : e;
+      return { x: (src.clientX - r.left) * scaleX, y: (src.clientY - r.top) * scaleY };
+    }
+    function start(e) { e.preventDefault(); drawing = true; last = getPos(e); }
+    function draw(e) {
+      e.preventDefault();
+      if (!drawing) return;
+      const p = getPos(e);
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      last = p;
+    }
+    function stop() { drawing = false; }
+
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stop);
+    canvas.addEventListener('mouseleave', stop);
+    canvas.addEventListener('touchstart', start, { passive: false });
+    canvas.addEventListener('touchmove', draw, { passive: false });
+    canvas.addEventListener('touchend', stop);
+    return () => {
+      canvas.removeEventListener('mousedown', start);
+      canvas.removeEventListener('mousemove', draw);
+      canvas.removeEventListener('mouseup', stop);
+      canvas.removeEventListener('mouseleave', stop);
+      canvas.removeEventListener('touchstart', start);
+      canvas.removeEventListener('touchmove', draw);
+      canvas.removeEventListener('touchend', stop);
+    };
+  }, []);
+
+  function clear() {
+    const canvas = canvasRef.current;
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function handleSave() {
+    const canvas = canvasRef.current;
+    if (isCanvasBlank(canvas)) { showToast('Bitte zuerst unterschreiben', 'error'); return; }
+    onSave(canvas.toDataURL('image/png'), clear);
+  }
+
+  return (
+    <div>
+      <canvas ref={canvasRef} width={300} height={120} style={{ width: '100%', maxWidth: 300, height: 120, background: 'white', border: '1.5px solid var(--border)', borderRadius: 9, touchAction: 'none', cursor: 'crosshair' }} />
+      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <button type="button" className="btn-secondary" onClick={clear}>Löschen</button>
+        <button type="button" className="btn-primary" disabled={saving} onClick={handleSave}>{saving ? 'Speichert...' : 'Unterschrift speichern'}</button>
+      </div>
+    </div>
+  );
+}
+
+// Phase 25 of the doctor.html -> React port: "Unterschrift & Stempel"
+// (vendor/kartei-signature.js), the last piece needed for Rezept/Atteste/
+// Überweisung PDFs to carry a real stamp+signature -- getRezeptDoctorInfo()
+// and the Atteste/Überweisung equivalents already read stempel_data_url/
+// sig_data_url from staff_profiles, they've just always come back empty
+// until this upload UI existed.
+function SignatureStampCard({ profile }) {
+  const [sigUrl, setSigUrl] = useState(profile.sigDataUrl || '');
+  const [stempelUrl, setStempelUrl] = useState(profile.stempelDataUrl || '');
+  const [savingSig, setSavingSig] = useState(false);
+  const [savingStempel, setSavingStempel] = useState(false);
+  const sigFileRef = useRef(null);
+  const stempelFileRef = useRef(null);
+
+  async function persistSig(dataUrl, afterSuccess) {
+    setSavingSig(true);
+    try {
+      await saveStaffSignature(profile.id, { sig_data_url: dataUrl });
+      setSigUrl(dataUrl || '');
+      showToast(dataUrl ? '✓ Unterschrift gespeichert' : 'Unterschrift entfernt');
+      if (afterSuccess) afterSuccess();
+    } catch {
+      showToast('Speichern fehlgeschlagen — bleibt nur für diese Sitzung aktiv', 'error');
+    } finally {
+      setSavingSig(false);
+    }
+  }
+
+  async function handleSigFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const dataUrl = await fileToDataUrl(file);
+    persistSig(dataUrl);
+  }
+
+  async function handleStempelFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    setSavingStempel(true);
+    try {
+      const raw = await fileToDataUrl(file);
+      const cleaned = await removeStempelBackground(raw);
+      await saveStaffSignature(profile.id, { stempel_data_url: cleaned });
+      setStempelUrl(cleaned);
+      showToast('✓ Stempel hochgeladen — Hintergrund automatisch entfernt');
+    } catch {
+      showToast('Speichern fehlgeschlagen — bleibt nur für diese Sitzung aktiv', 'error');
+    } finally {
+      setSavingStempel(false);
+      if (stempelFileRef.current) stempelFileRef.current.value = '';
+    }
+  }
+
+  async function deleteStempel() {
+    setSavingStempel(true);
+    try {
+      await saveStaffSignature(profile.id, { stempel_data_url: null });
+      setStempelUrl('');
+      showToast('Stempel entfernt');
+    } catch {
+      showToast('Löschen fehlgeschlagen', 'error');
+    } finally {
+      setSavingStempel(false);
+    }
+  }
+
+  return (
+    <div className="dash-card" style={{ marginBottom: 20, maxWidth: 920 }}>
+      <div className="dash-card-header">
+        <span>Unterschrift &amp; Stempel</span> <span style={{ fontSize: 13, color: 'var(--text-2)', fontWeight: 400 }}>— werden auf Rezept-/Atteste-/Überweisungs-PDFs gedruckt</span>
+      </div>
+      <div className="dash-card-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+        <div>
+          <div className="form-label">Unterschrift</div>
+          {sigUrl ? (
+            <div>
+              <img src={sigUrl} alt="Unterschrift" style={{ maxHeight: 80, maxWidth: '100%', display: 'block', background: 'white', border: '1px solid var(--border)', borderRadius: 9, padding: 8 }} />
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button type="button" className="btn-secondary" disabled={savingSig} onClick={() => persistSig(null)}>Entfernen</button>
+              </div>
+            </div>
+          ) : (
+            <SignatureCanvas onSave={persistSig} saving={savingSig} />
+          )}
+          <div style={{ marginTop: 10 }}>
+            <label className="form-label" style={{ fontWeight: 400 }}>oder als Bilddatei hochladen</label>
+            <input ref={sigFileRef} type="file" accept="image/*" className="form-input" onChange={handleSigFile} disabled={savingSig} />
+          </div>
+        </div>
+        <div>
+          <div className="form-label">Stempel</div>
+          {stempelUrl ? (
+            <div>
+              <img src={stempelUrl} alt="Stempel" style={{ maxHeight: 80, maxWidth: '100%', display: 'block', background: '#f8fafc', border: '1px solid var(--border)', borderRadius: 9, padding: 8 }} />
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button type="button" className="btn-secondary" disabled={savingStempel} onClick={deleteStempel}>Entfernen</button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ fontSize: 13, color: 'var(--text-2)', marginBottom: 8 }}>Kein Stempel hinterlegt. Am besten ein Foto des Praxisstempels auf weißem Papier — der Hintergrund wird automatisch entfernt.</div>
+          )}
+          <div style={{ marginTop: stempelUrl ? 10 : 0 }}>
+            <input ref={stempelFileRef} type="file" accept="image/*" className="form-input" onChange={handleStempelFile} disabled={savingStempel} />
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -172,6 +364,8 @@ export default function EinstellungenView({ profile }) {
           )}
         </div>
       </div>
+
+      <SignatureStampCard profile={profile} />
 
       <div className="dash-card" style={{ marginBottom: 20, maxWidth: 920 }}>
         <div className="dash-card-header">
