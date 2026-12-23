@@ -13,8 +13,9 @@ import KarteiMkp from './KarteiMkp';
 import KarteiPflegefreistellung from './KarteiPflegefreistellung';
 import KarteiArbeitsunfaehigkeit from './KarteiArbeitsunfaehigkeit';
 import KarteiUeberweisung from './KarteiUeberweisung';
+import KarteiSuche from './KarteiSuche';
 
-const LOCKED_TABS = ['Suche', 'CSV/PDF Export'];
+const LOCKED_TABS = ['CSV/PDF Export'];
 
 const GESCHLECHT_LABELS = { m: 'Männlich', w: 'Weiblich', d: 'Divers' };
 
@@ -56,26 +57,55 @@ function KRow({ label, value }) {
 // in its separate chat-overview pane that pre-fills this same tab (and a
 // related "Patient weiterleiten" internal-colleague transfer feature) --
 // both still deferred, since they're a genuinely different UI area, not
-// the Kartei tab itself.
-// doctor.html's own Kartei is far bigger than this still (
-// the Kartei-internal "Suche" patient-lookup tab, CSV+PDF export, a
-// permanently-docked "windows-mode" desktop layout) -- all of that is
+// the Kartei tab itself. Phase 16 added "Suche" (KarteiSuche.jsx) -- a
+// practice-wide Name/SV-Nummer/Geburtsdatum patient lookup, independent of
+// the already-rendered sidebar list; picking a result re-points this SAME
+// open Kartei overlay at that patient (see the local `patient` state
+// below), exactly like doctor.html's own openKarteiForPatient() does to
+// its single global Kartei DOM, without needing to also switch which chat
+// thread is open behind it.
+// doctor.html's own Kartei is far bigger than this still (CSV+PDF export,
+// a permanently-docked "windows-mode" desktop layout) -- all of that is
 // deliberately deferred to later phases, same incremental approach as
 // secretary-app's own port.
 // Presented as a single slide-in overlay on every screen size, rather than
 // doctor.html's own desktop-vs-mobile split (a permanently-docked sidebar
 // in "windows-mode", a full-screen slide-in elsewhere) -- that windows-mode
 // multi-window system doesn't exist in doctor-app yet.
-export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctorName, doctorId }) {
+export default function KarteiPanel({ patient: patientProp, onClose, onPatientUpdated, doctorName, doctorId }) {
+  const [patient, setPatient] = useState(patientProp);
   const [activeTab, setActiveTab] = useState('verlauf');
   const [noShowCount, setNoShowCount] = useState(0);
   const [caveEditing, setCaveEditing] = useState(false);
-  const [caveInput, setCaveInput] = useState(patient.cave || '');
+  const [caveInput, setCaveInput] = useState(patientProp.cave || '');
   const [savingCave, setSavingCave] = useState(false);
+
+  // Follows the chat's own patient when a DIFFERENT chat is opened behind
+  // this Kartei (same patient id -> no-op, so an in-place edit below
+  // doesn't get clobbered by this effect re-running).
+  useEffect(() => {
+    setPatient(patientProp);
+  }, [patientProp.id]);
 
   useEffect(() => {
     getNoShowCount(patient.id).then(setNoShowCount);
   }, [patient.id]);
+
+  // Suche's "Kartei öffnen" re-points the Kartei overlay at a different
+  // patient entirely -- update the parent chat pane's own patient state
+  // too ONLY if it's still showing the same patient this Kartei was
+  // originally opened for; otherwise a Suche-selected patient would wrongly
+  // overwrite an unrelated chat thread's state.
+  function openPatientHere(nextPatient) {
+    setPatient(nextPatient);
+    setActiveTab('verlauf');
+    showToast('Kartei geöffnet: ' + (nextPatient.fullName || nextPatient.name || ''));
+  }
+
+  function updatePatientHere(updated) {
+    setPatient(updated);
+    if (updated.id === patientProp.id) onPatientUpdated(updated);
+  }
 
   const name = patient.fullName || patient.name || '?';
   const age = patient.dob ? new Date().getFullYear() - new Date(patient.dob).getFullYear() : null;
@@ -85,7 +115,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
     setSavingCave(true);
     try {
       await updatePatientCave(patient.id, caveInput.trim());
-      onPatientUpdated({ ...patient, cave: caveInput.trim() || null });
+      updatePatientHere({ ...patient, cave: caveInput.trim() || null });
       setCaveEditing(false);
       showToast('Cave-Hinweis gespeichert', 'success');
     } catch {
@@ -129,6 +159,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         <button type="button" className={`kartei-tab${activeTab === 'pflegefreistellung' ? ' active' : ''}`} onClick={() => setActiveTab('pflegefreistellung')}>Pflegefreistellung</button>
         <button type="button" className={`kartei-tab${activeTab === 'arbeitsunfaehigkeit' ? ' active' : ''}`} onClick={() => setActiveTab('arbeitsunfaehigkeit')}>Arbeitsunfähigkeit</button>
         <button type="button" className={`kartei-tab${activeTab === 'ueberweisung' ? ' active' : ''}`} onClick={() => setActiveTab('ueberweisung')}>Überweisung</button>
+        <button type="button" className={`kartei-tab${activeTab === 'suche' ? ' active' : ''}`} onClick={() => setActiveTab('suche')}>Suche</button>
         {LOCKED_TABS.map((label) => (
           <button type="button" key={label} className="kartei-tab kartei-tab-locked" disabled title="Noch nicht verfügbar">{label}</button>
         ))}
@@ -208,6 +239,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         {activeTab === 'pflegefreistellung' && <KarteiPflegefreistellung patient={patient} doctorId={doctorId} />}
         {activeTab === 'arbeitsunfaehigkeit' && <KarteiArbeitsunfaehigkeit patient={patient} doctorId={doctorId} />}
         {activeTab === 'ueberweisung' && <KarteiUeberweisung patient={patient} doctorId={doctorId} />}
+        {activeTab === 'suche' && <KarteiSuche onOpenPatient={openPatientHere} />}
       </div>
     </div>
   );
