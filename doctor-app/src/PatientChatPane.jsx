@@ -10,7 +10,7 @@ import KarteiPanel from './KarteiPanel';
 // (Atteste/Impfung/Dokumente) yet -- those are later phases, same order
 // secretary-app's own port added them in. Phase 4 adds the "Kartei
 // öffnen" action (#karteiBtn), opening the first Kartei slice.
-export default function PatientChatPane({ patient: initialPatient, onBack, doctorName }) {
+export default function PatientChatPane({ patient: initialPatient, onBack, doctorName, doctorId }) {
   const [patient, setPatient] = useState(initialPatient);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -116,6 +116,7 @@ export default function PatientChatPane({ patient: initialPatient, onBack, docto
           onClose={() => setKarteiOpen(false)}
           onPatientUpdated={setPatient}
           doctorName={doctorName}
+          doctorId={doctorId}
         />
       )}
     </div>

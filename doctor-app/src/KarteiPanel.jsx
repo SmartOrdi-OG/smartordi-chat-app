@@ -5,8 +5,9 @@ import { getNoShowCount, updatePatientCave } from './lib/patientsData';
 import { showToast } from './lib/toast';
 import KarteiVerlauf from './KarteiVerlauf';
 import KarteiAnamnese from './KarteiAnamnese';
+import KarteiRezept from './KarteiRezept';
 
-const LOCKED_TABS = ['Rezept', 'Mehr ▾'];
+const LOCKED_TABS = ['Mehr ▾'];
 
 const GESCHLECHT_LABELS = { m: 'Männlich', w: 'Weiblich', d: 'Divers' };
 
@@ -27,16 +28,18 @@ function KRow({ label, value }) {
 // own visit-history list/"Neue Behandlung" form (KarteiVerlauf.jsx). Phase 8
 // made Anamnese a real, switchable tab too -- read-only display of the
 // patient's own submitted questionnaire (KarteiAnamnese.jsx); doctor-side
-// editing stays deferred. doctor.html's own Kartei is far bigger than this
-// still (Rezept/Impfung/MKP/Labor/Dokumente/Atteste/CSV+PDF export tabs, a
-// permanently-docked "windows-mode" desktop layout) -- all of that is
-// deliberately deferred to later phases, same incremental approach as
-// secretary-app's own port.
+// editing stays deferred. Phase 9 made Rezept real too (KarteiRezept.jsx) --
+// the Kassenrezept form, non-blocking CDSS alerts, Drucken/Per Chat senden.
+// doctor.html's own Kartei is far bigger than this still (Impfung/MKP/
+// Labor/Dokumente/Atteste/Überweisung/CSV+PDF export tabs, a permanently-
+// docked "windows-mode" desktop layout) -- all of that is deliberately
+// deferred to later phases, same incremental approach as secretary-app's
+// own port.
 // Presented as a single slide-in overlay on every screen size, rather than
 // doctor.html's own desktop-vs-mobile split (a permanently-docked sidebar
 // in "windows-mode", a full-screen slide-in elsewhere) -- that windows-mode
 // multi-window system doesn't exist in doctor-app yet.
-export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctorName }) {
+export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctorName, doctorId }) {
   const [activeTab, setActiveTab] = useState('verlauf');
   const [noShowCount, setNoShowCount] = useState(0);
   const [caveEditing, setCaveEditing] = useState(false);
@@ -91,6 +94,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
       <div className="kartei-tabs">
         <button type="button" className={`kartei-tab${activeTab === 'verlauf' ? ' active' : ''}`} onClick={() => setActiveTab('verlauf')}>Verlauf</button>
         <button type="button" className={`kartei-tab${activeTab === 'anamnese' ? ' active' : ''}`} onClick={() => setActiveTab('anamnese')}>Anamnese</button>
+        <button type="button" className={`kartei-tab${activeTab === 'rezept' ? ' active' : ''}`} onClick={() => setActiveTab('rezept')}>Rezept</button>
         {LOCKED_TABS.map((label) => (
           <button type="button" key={label} className="kartei-tab kartei-tab-locked" disabled title="Noch nicht verfügbar">{label}</button>
         ))}
@@ -162,6 +166,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         )}
 
         {activeTab === 'anamnese' && <KarteiAnamnese patient={patient} />}
+        {activeTab === 'rezept' && <KarteiRezept patient={patient} doctorId={doctorId} />}
       </div>
     </div>
   );

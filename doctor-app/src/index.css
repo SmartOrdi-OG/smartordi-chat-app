@@ -219,6 +219,25 @@ body {
 .k-gfb-pill.ja { background: #fef9c3; color: #854d0e; }
 .k-gfb-detail { font-size: 11.5px; color: var(--text-2); margin-top: 4px; }
 
+/* KARTEI REZEPT (Phase 9) -- Medikament cards, non-blocking interaction
+   and allergy alerts, the always-shown Cave alert, and the Drucken / Per
+   Chat senden action row. */
+.k-rezept { padding: 16px; }
+.k-rezept-patient { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; font-size: 13px; color: #0f172a; font-weight: 600; }
+.k-form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 3px 12px rgba(16,24,29,0.06); padding: 16px 18px; margin-bottom: 12px; }
+.k-form-card-title { font-size: 12px; font-weight: 700; color: #0E5E56; margin-bottom: 10px; }
+.k-rezept-add-med { width: 100%; background: #f0fdf4; border: 1px dashed #0E5E56; border-radius: 10px; padding: 10px; font-size: 13px; font-weight: 600; color: #0E5E56; cursor: pointer; margin-bottom: 12px; font-family: inherit; }
+.k-rezept-alert { border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 12px; }
+.k-rezept-alert-interaction { background: #fffbeb; border-left: 4px solid #d97706; color: #92400e; }
+.k-rezept-alert-allergy { background: #fef2f2; border-left: 4px solid #dc2626; color: #991b1b; }
+.k-rezept-alert-label { font-weight: 800; margin-bottom: 2px; }
+.k-rezept-alert-note { font-size: 10px; color: #94a3b8; }
+.k-rezept-cave { background: #fef2f2; border-left: 4px solid #991b1b; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px; font-weight: 700; color: #7f1d1d; }
+.k-rezept-befreit { display: flex; align-items: center; gap: 10px; padding: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; margin-bottom: 14px; font-size: 13px; font-weight: 600; color: #15803d; cursor: pointer; }
+.k-rezept-befreit input { width: 18px; height: 18px; accent-color: #0E5E56; }
+.k-rezept-actions { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 10px; }
+.k-dsgvo-note { font-size: 10.5px; color: #94a3b8; text-align: center; }
+
 /* DASHBOARD -- ported from doctor.html's own #view-dashboard header/stats-
    grid/dash-card rules. 'Fraunces' (the real .dash-title span font) is
    only ever @font-face'd in doctor.html's landing-page style block, which
