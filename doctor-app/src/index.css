@@ -238,6 +238,23 @@ body {
 .k-rezept-actions { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 10px; }
 .k-dsgvo-note { font-size: 10.5px; color: #94a3b8; text-align: center; }
 
+/* KARTEI IMPFUNG (Phase 10) -- vaccination history list, due-vaccines
+   warning banner, and the inline entry form (reuses k-form-card/
+   k-form-row/k-form-section/k-form-input/k-form-save from Rezept/
+   Anamnese above). */
+.k-impfung { padding: 16px; }
+.k-impf-warnung { background: #fef2f2; border-left: 4px solid #dc2626; border-radius: 12px; padding: 12px 14px; margin: 0 14px 14px; }
+.k-impf-warnung-title { font-size: 12px; font-weight: 800; color: #991b1b; margin-bottom: 6px; }
+.k-impf-warnung-row { font-size: 12px; color: #7f1d1d; margin-bottom: 4px; }
+.k-impf-empty { text-align: center; padding: 20px; color: #94a3b8; font-size: 12px; }
+.k-impf-eintrag { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+.k-impf-eintrag-main { flex: 1; }
+.k-impf-eintrag-title { font-size: 13px; font-weight: 700; color: #0f172a; }
+.k-impf-eintrag-sub { font-size: 11px; color: #64748b; }
+.k-impf-badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 8px; flex-shrink: 0; }
+.k-impf-badge-ok { background: #dcfce7; color: #16a34a; }
+.k-impf-badge-due { background: #fee2e2; color: #dc2626; }
+
 /* DASHBOARD -- ported from doctor.html's own #view-dashboard header/stats-
    grid/dash-card rules. 'Fraunces' (the real .dash-title span font) is
    only ever @font-face'd in doctor.html's landing-page style block, which
