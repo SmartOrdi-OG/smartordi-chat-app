@@ -171,7 +171,7 @@ body{
   <div class="form-group">
     <div class="input-wrap">
       <span class="input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-      <input type="text" class="form-input" id="email" placeholder="Kürzel (z. B. ASA)" autocomplete="username"
+      <input type="text" class="form-input" id="email" autocomplete="username"
         onkeydown="if(event.key==='Enter')document.getElementById('password').focus()">
     </div>
   </div>
@@ -179,7 +179,7 @@ body{
   <div class="form-group">
     <div class="input-wrap">
       <span class="input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-      <input type="password" class="form-input has-toggle" id="password" placeholder="••••••••" autocomplete="current-password"
+      <input type="password" class="form-input has-toggle" id="password" autocomplete="current-password"
         onkeydown="if(event.key==='Enter')doLogin()">
       <button class="toggle-pw" onclick="togglePw()" tabindex="-1" id="togglePwBtn">
         <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -377,6 +377,22 @@ async function doLogin(){
     setTimeout(()=>{ window.location.href=loginRedirectUrl; },4000);
     return;
   }
+  // Admin-assigned direct account creation (phase92): this account was
+  // created with a ready-made temporary password, not one the account's
+  // own owner picked -- reuse the exact same "choose a new password"
+  // screen the e-mail recovery link already shows (submitRecoveryPassword()
+  // clears this flag and continues the redirect once a real password has
+  // been saved), instead of letting them into /doctor or /secretary with
+  // a password someone else assigned.
+  if(profile.must_change_password){
+    btn.classList.remove('loading');
+    document.getElementById('btnText').style.display='block';
+    document.getElementById('spinner').style.display='none';
+    document.getElementById('normalLoginForm').style.display='none';
+    document.getElementById('recoveryForm').style.display='block';
+    document.getElementById('recoveryForm').querySelector('.form-sub').textContent='Das ist Ihr erstes Login mit dem vorläufigen Passwort. Bitte wählen Sie jetzt Ihr eigenes Passwort.';
+    return;
+  }
   window.location.href=loginRedirectUrl;
 }
 function resetLoginUI(){
@@ -502,6 +518,13 @@ async function submitRecoveryPassword(){
     return;
   }
   sessionStorage.setItem('smartordi_user',JSON.stringify({role:profile.role,name:profile.full_name,username:updateData.user.id,isAdmin:!!profile.is_admin}));
+  // Admin-assigned direct account creation (phase92): this screen also
+  // handles that first forced password change (doLogin() sends them here
+  // instead of the e-mail recovery link) -- clear the flag now that a real
+  // password has been saved, so every later login goes straight through.
+  if(profile.must_change_password){
+    await sb.from('staff_profiles').update({must_change_password:false}).eq('id',updateData.user.id);
+  }
   // Real user request (2026-08-20): the clean /doctor and /secretary paths
   // already existed in vercel.json (for sharing a memorable link), but
   // nothing in the app's own navigation ever actually used them -- every

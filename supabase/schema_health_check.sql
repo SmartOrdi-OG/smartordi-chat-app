@@ -651,4 +651,26 @@ select 'resolve_staff_login_email() exists + anon can execute it', 'resolve_staf
     where routine_schema='public' and routine_name='resolve_staff_login_email' and grantee='anon' and privilege_type='EXECUTE'
   ) then 'OK' else 'MISSING -- rerun phase91_staff_username_login.sql: login.html''s Kürzel login cannot resolve a username to an e-mail without this' end
 
+union all
+
+-- ══════════════════════════════════════════════════════════════
+-- 10) Direct staff account creation (phase92_staff_direct_account_creation.sql)
+-- -- must_change_password must exist for login.html's forced
+-- password-change screen, and the create-staff-directly Edge Function's
+-- service-role client must be able to call suggest_staff_username().
+-- ══════════════════════════════════════════════════════════════
+select 'staff_profiles.must_change_password column exists', 'staff_profiles',
+  case when exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='staff_profiles' and column_name='must_change_password'
+  ) then 'OK' else 'MISSING -- rerun phase92_staff_direct_account_creation.sql' end
+
+union all
+
+select 'suggest_staff_username() grants service_role execute', 'suggest_staff_username',
+  case when exists (
+    select 1 from information_schema.role_routine_grants
+    where routine_schema='public' and routine_name='suggest_staff_username' and grantee='service_role' and privilege_type='EXECUTE'
+  ) then 'OK' else 'MISSING -- rerun phase92_staff_direct_account_creation.sql: create-staff-directly Edge Function cannot generate a Kürzel without this' end
+
 order by check_type, name;
