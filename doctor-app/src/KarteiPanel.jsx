@@ -8,6 +8,7 @@ import KarteiAnamnese from './KarteiAnamnese';
 import KarteiRezept from './KarteiRezept';
 import KarteiImpfung from './KarteiImpfung';
 import KarteiDokumente from './KarteiDokumente';
+import KarteiLabor from './KarteiLabor';
 
 const LOCKED_TABS = ['Mehr ▾'];
 
@@ -36,8 +37,10 @@ function KRow({ label, value }) {
 // due-vaccines warning, an inline entry form, and Impfpass PDF printing.
 // Phase 11 added Dokumente (KarteiDokumente.jsx) -- the real, Supabase-
 // backed patient_documents list/upload/download, shared with what the
-// patient sees in their own Dokumente tab.
-// doctor.html's own Kartei is far bigger than this still (MKP/Labor/
+// patient sees in their own Dokumente tab. Phase 12 added Labor
+// (KarteiLabor.jsx) -- a category-filtered lens over that same table
+// (category='befund') plus read-only imported patient_lab_results values.
+// doctor.html's own Kartei is far bigger than this still (MKP/
 // Atteste/Überweisung/CSV+PDF export tabs, a permanently-docked
 // "windows-mode" desktop layout) -- all of that is deliberately deferred
 // to later phases, same incremental approach as secretary-app's own port.
@@ -103,6 +106,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         <button type="button" className={`kartei-tab${activeTab === 'rezept' ? ' active' : ''}`} onClick={() => setActiveTab('rezept')}>Rezept</button>
         <button type="button" className={`kartei-tab${activeTab === 'impfung' ? ' active' : ''}`} onClick={() => setActiveTab('impfung')}>Impfung</button>
         <button type="button" className={`kartei-tab${activeTab === 'dokumente' ? ' active' : ''}`} onClick={() => setActiveTab('dokumente')}>Dokumente</button>
+        <button type="button" className={`kartei-tab${activeTab === 'labor' ? ' active' : ''}`} onClick={() => setActiveTab('labor')}>Labor</button>
         {LOCKED_TABS.map((label) => (
           <button type="button" key={label} className="kartei-tab kartei-tab-locked" disabled title="Noch nicht verfügbar">{label}</button>
         ))}
@@ -177,6 +181,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         {activeTab === 'rezept' && <KarteiRezept patient={patient} doctorId={doctorId} />}
         {activeTab === 'impfung' && <KarteiImpfung patient={patient} doctorId={doctorId} />}
         {activeTab === 'dokumente' && <KarteiDokumente patient={patient} doctorId={doctorId} />}
+        {activeTab === 'labor' && <KarteiLabor patient={patient} doctorId={doctorId} />}
       </div>
     </div>
   );

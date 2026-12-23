@@ -56,9 +56,10 @@ export async function uploadPatientDocument(patientId, doc, uploadedBy) {
     mime_type: doc.base64Data ? (doc.mimeType || 'application/pdf') : null,
     size_bytes: doc.sizeBytes || null,
     file_data: doc.base64Data || null,
+    body_text: doc.bodyText || null,
     uploaded_by: uploadedBy || null,
   };
-  const { data, error } = await sb.from('patient_documents').insert(row).select('id,category,title,filename,mime_type,size_bytes,created_at').single();
+  const { data, error } = await sb.from('patient_documents').insert(row).select('id,category,title,filename,mime_type,size_bytes,body_text,created_at').single();
   if (error) {
     console.error('uploadPatientDocument failed', error);
     throw error;

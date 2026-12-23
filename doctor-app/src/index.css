@@ -262,6 +262,16 @@ body {
 .k-dok-icon-danger { color: #dc2626; }
 .k-dok-download-btn { background: #EAF4F1; border: 1px solid #bfdbfe; border-radius: 7px; padding: 6px 10px; font-size: 11px; font-weight: 700; color: #0E5E56; white-space: nowrap; }
 
+/* KARTEI LABOR (Phase 12) -- the imported-values box above the Dokumente-
+   style list this tab otherwise reuses in full. */
+.k-labor-results-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+.k-labor-results-title { font-size: 11.5px; font-weight: 700; color: #64748b; margin-bottom: 4px; }
+.k-labor-results-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; }
+.k-labor-results-label { color: #0f172a; font-weight: 600; }
+.k-labor-results-gruppe { color: #94a3b8; font-weight: 400; }
+.k-labor-results-value { display: flex; align-items: center; gap: 10px; color: #475569; }
+.k-labor-results-date { color: #94a3b8; font-size: 11px; }
+
 /* DASHBOARD -- ported from doctor.html's own #view-dashboard header/stats-
    grid/dash-card rules. 'Fraunces' (the real .dash-title span font) is
    only ever @font-face'd in doctor.html's landing-page style block, which
