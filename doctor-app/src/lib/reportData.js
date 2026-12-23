@@ -255,9 +255,9 @@ export async function buildPatientReportPdf(patient, sections, arzt, extra) {
 
   y = ensureSpace(y, 40);
   const sigY = y;
-  if (arzt.stempelDataUrl) { try { doc.addImage(arzt.stempelDataUrl, 'PNG', 10, sigY, 40, 30); } catch { /* ignore */ } }
-  if (arzt.sigDataUrl) { try { doc.addImage(arzt.sigDataUrl, 'PNG', 60, sigY, 55, 26); } catch { /* ignore */ } }
-  y = sigY + 34;
+  if (arzt.stempelDataUrl) { try { doc.addImage(arzt.stempelDataUrl, 'PNG', 10, sigY, 42, 28); } catch { /* ignore */ } }
+  if (arzt.sigDataUrl) { try { doc.addImage(arzt.sigDataUrl, 'PNG', 16, sigY + 5, 34, 18); } catch { /* ignore */ } }
+  y = sigY + 32;
   L(15, y, 195, y, 0.3); y += 4;
   T('Stempel und Unterschrift des Arztes/der Ärztin', 15, y, 7, 'normal', [100, 100, 100]);
   T('DSGVO-konform | ' + today, 150, y, 7, 'normal', [150, 150, 150]);
