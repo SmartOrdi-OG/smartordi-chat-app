@@ -48,6 +48,27 @@ export async function searchPatients(query, limit) {
   return (data || []).map(patientRowToJs);
 }
 
+// The Kartei-internal "Suche" tab's own search (vendor's own
+// searchPatientsByCriteria()/searchPatient()) -- unlike searchPatients()
+// above (one text box, name OR svnr), this is three separate criteria
+// (name/svnr/dob) each independently optional, matched with AND, into its
+// own results panel rather than filtering the sidebar list.
+export async function searchPatientsByCriteria({ name, svnr, dob } = {}) {
+  const n = (name || '').trim();
+  const s = (svnr || '').trim();
+  if (!n && !s && !dob) return [];
+  let q = sb.from('patients').select(PATIENTS_COLUMNS).eq('join_status', 'approved');
+  if (n) q = q.ilike('full_name', '%' + n.replace(/[%_]/g, '\\$&') + '%');
+  if (s) q = q.ilike('svnr', '%' + s.replace(/[%_]/g, '\\$&') + '%');
+  if (dob) q = q.eq('dob', dob);
+  const { data, error } = await q.order('full_name').limit(50);
+  if (error) {
+    console.error('searchPatientsByCriteria failed', error);
+    return [];
+  }
+  return (data || []).map(patientRowToJs);
+}
+
 // The unfiltered patient list shown with an empty search box.
 export async function listPatients(limit) {
   const { data, error } = await sb.from('patients').select(PATIENTS_COLUMNS)
