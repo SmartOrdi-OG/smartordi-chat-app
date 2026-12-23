@@ -134,3 +134,21 @@ export async function bulkReassignTermine(patientName, fromArztId, toArztId, fro
   }
   return { count: data ? data.length : 0, error: null };
 }
+
+// Einstellungen's e-card/ELGA info card -- a rough, non-authoritative
+// indicator for the ~300-patients/year proportionality exemption (not a
+// Smartordi feature; just a pointer for the doctor's own legal check).
+// Mirrors updateElgaPatientCount(): distinct patients with at least one
+// COMPLETED (not just booked) Termin in the last 365 days, practice-wide
+// (not just this doctor's own) -- same scope as the vendor source, which
+// reads the whole practice's shared termine cache here, not a per-arzt one.
+export async function countDistinctPatientsWithCompletedVisitSince(days) {
+  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const { data, error } = await sb.from('termine').select('patient_id')
+    .not('completed_at', 'is', null).gte('date', cutoff);
+  if (error) {
+    console.error('countDistinctPatientsWithCompletedVisitSince failed', error);
+    return 0;
+  }
+  return new Set((data || []).map((r) => r.patient_id)).size;
+}

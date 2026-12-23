@@ -509,3 +509,15 @@ body.windows-mode .k-row { font-size: 15px; }
 .tu-cal-day-chip.confirmed { background: #dcfce7; color: #16a34a; }
 .tu-cal-day-chip.pending { background: #fef9c3; color: #854d0e; }
 .tu-cal-day-more { font-size: 9.5px; font-weight: 700; color: #94a3b8; }
+
+/* EINSTELLUNGEN (Phase 21) -- progressive-disclosure info toggle used by the
+   Praxis-Chat/Labor-E-Mail/e-card-ELGA cards, ported 1:1 from doctor.html. */
+.settings-info-toggle { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; border: none; background: transparent; color: #94a3b8; cursor: pointer; flex-shrink: 0; transition: background 0.15s, color 0.15s; padding: 0; }
+.settings-info-toggle:hover, .settings-info-toggle.is-open { background: #EAF4F1; color: var(--primary); }
+.settings-detail-panel { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); font-size: 14px; color: var(--text-2); line-height: 1.6; }
+.settings-detail-panel.is-open { display: block; }
+.plan-card { border: 2px solid #e2e8f0; background: white; border-radius: 12px; padding: 12px; cursor: pointer; text-align: left; font-family: inherit; }
+.plan-card.active { border-color: var(--primary); background: #EAF4F1; }
+.plan-card-bullet { font-size: 13px; color: #475569; display: flex; align-items: center; gap: 4px; }
+.team-member-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+.team-admin-badge { font-size: 12px; font-weight: 700; color: var(--primary); background: #EAF4F1; padding: 2px 6px; border-radius: 6px; margin-left: 4px; }
