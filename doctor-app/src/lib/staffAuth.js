@@ -45,6 +45,8 @@ export async function fetchStaffProfile(userId) {
     fullName: data.full_name,
     isAdmin: !!data.is_admin,
     fach: data.fach || null,
+    stempelDataUrl: data.stempel_data_url || '',
+    sigDataUrl: data.sig_data_url || '',
   };
 }
 
