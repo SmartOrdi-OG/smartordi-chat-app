@@ -160,6 +160,19 @@ export async function sendDocumentMessageToPatient(patientId, { text, filename, 
   return messageRowToJs(data);
 }
 
+// Plain system-notice chat message (e.g. "Sie wurden an Dr. X
+// weitergeleitet.") -- same msg_key/msg_params translation hook as
+// sendDocumentMessageToPatient() above, but with no attached document.
+export async function sendSystemMessageToPatient(patientId, text, msgKey, msgParams) {
+  const row = { patient_id: patientId, dir: 'out', type: 'text', text, msg_key: msgKey || null, msg_params: msgParams || null };
+  const { data, error } = await sb.from('patient_messages').insert(row).select(MESSAGE_COLUMNS).single();
+  if (error) {
+    console.error('sendSystemMessageToPatient failed', error);
+    throw error;
+  }
+  return messageRowToJs(data);
+}
+
 // ── KARTEI (Stammdaten) -- mirrors populateKarteiStamm()'s own data, but
 // only the fields that actually have a real column behind them (Sprache/
 // DSGVO-Einwilligung are still mock-only in doctor.html itself -- no

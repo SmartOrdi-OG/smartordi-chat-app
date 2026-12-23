@@ -29,3 +29,22 @@ export async function listTermineForDoctorOnDate(arztId, date) {
   }
   return (data || []).map(terminRowToJs);
 }
+
+// "Patient weiterleiten" (internal transfer to a colleague doctor at this
+// practice) -- ported from vendor/patient-data.js's own bulkReassignTermine().
+// Reassigns this patient's own upcoming, non-cancelled appointments with the
+// current doctor to a colleague; past/cancelled ones stay as history.
+// Returns {count,error} rather than a bare number -- the caller needs to
+// tell "a real DB error happened" apart from "the update legitimately
+// matched zero rows" (the patient simply had no upcoming appointment with
+// this doctor), which a plain 0 can't distinguish.
+export async function bulkReassignTermine(patientName, fromArztId, toArztId, fromDate) {
+  const { data, error } = await sb.from('termine').update({ arzt_id: toArztId })
+    .eq('patient_name', patientName).eq('arzt_id', fromArztId).neq('status', 'abgesagt').gte('date', fromDate)
+    .select();
+  if (error) {
+    console.error('bulkReassignTermine failed', error);
+    return { count: 0, error };
+  }
+  return { count: data ? data.length : 0, error: null };
+}

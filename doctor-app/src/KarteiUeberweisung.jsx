@@ -7,9 +7,9 @@ import { getRezeptDoctorInfo, uploadPatientDocument, openPdfAndPrint } from './l
 import { sendDocumentMessageToPatient } from './lib/patientsData';
 import { showToast } from './lib/toast';
 
-function emptyForm() {
+function emptyForm(initialFach, initialAn) {
   return {
-    kt: 'ÖGK', status: '1', an: '', anAdresse: '', anTel: '', fach: '', dring: 'Normal',
+    kt: 'ÖGK', status: '1', an: initialAn || '', anAdresse: '', anTel: '', fach: initialFach || '', dring: 'Normal',
     diag: '', wegen: '', notes: '', au: false, rez: false, datumIso: '',
   };
 }
@@ -21,8 +21,8 @@ function emptyForm() {
 // actually sent an email, purely cosmetic) -- same simplification already
 // made for Rezept/Atteste, which also build the PDF directly instead of
 // previewing it first.
-export default function KarteiUeberweisung({ patient, doctorId }) {
-  const [form, setForm] = useState(emptyForm);
+export default function KarteiUeberweisung({ patient, doctorId, initialFach, initialAn }) {
+  const [form, setForm] = useState(() => emptyForm(initialFach, initialAn));
   const [busy, setBusy] = useState(false);
 
   function set(key, value) { setForm((f) => ({ ...f, [key]: value })); }
