@@ -3,6 +3,7 @@ import { Icon } from './icons';
 import Toast from './Toast';
 import PraxisView from './PraxisView';
 import DashboardView from './DashboardView';
+import KalenderView from './KalenderView';
 import EinstellungenView from './EinstellungenView';
 import { restoreStaffSession, staffSignOut } from './lib/staffAuth';
 import logo from '/logo-icon.png';
@@ -15,14 +16,15 @@ import logo from '/logo-icon.png';
 // login.html, so the same person never sees two different-looking
 // login screens depending on how they got there.
 //
-// doctor.html's real mobile-bottom-nav has 5 items, but two of them
-// (Kartei, Kalender) open as overlays on top of the clinic view rather
-// than being views of their own -- those get added once their real
-// content exists; for now the nav only covers the three actual view
-// containers doctor.html has (view-clinic/-dashboard/-settings).
+// doctor.html's real mobile-bottom-nav has 5 items, but Kartei opens as an
+// overlay on top of the clinic view rather than being a view of its own --
+// that gets added once its own always-visible content exists. Kalender
+// (doctor.html's showKalender(), vendor/kartei-tagesuhr.js) is its own
+// real nav tab as of Phase 19, same as doctor.html's.
 const NAV_ITEMS = [
   { id: 'clinic', label: 'Praxis', icon: 'praxis' },
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+  { id: 'kalender', label: 'Kalender', icon: 'kalender' },
   { id: 'settings', label: 'Einstellungen', icon: 'einstellungen' },
 ];
 
@@ -128,6 +130,9 @@ export default function App() {
         </div>
         <div className={`view${activeView === 'dashboard' ? ' active' : ''}`}>
           <DashboardView profile={profile} />
+        </div>
+        <div className={`view${activeView === 'kalender' ? ' active' : ''}`}>
+          <KalenderView profile={profile} />
         </div>
         <div className={`view${activeView === 'settings' ? ' active' : ''}`}>
           <EinstellungenView profile={profile} />
