@@ -377,6 +377,22 @@ async function doLogin(){
     setTimeout(()=>{ window.location.href=loginRedirectUrl; },4000);
     return;
   }
+  // Admin-assigned direct account creation (phase92): this account was
+  // created with a ready-made temporary password, not one the account's
+  // own owner picked -- reuse the exact same "choose a new password"
+  // screen the e-mail recovery link already shows (submitRecoveryPassword()
+  // clears this flag and continues the redirect once a real password has
+  // been saved), instead of letting them into /doctor or /secretary with
+  // a password someone else assigned.
+  if(profile.must_change_password){
+    btn.classList.remove('loading');
+    document.getElementById('btnText').style.display='block';
+    document.getElementById('spinner').style.display='none';
+    document.getElementById('normalLoginForm').style.display='none';
+    document.getElementById('recoveryForm').style.display='block';
+    document.getElementById('recoveryForm').querySelector('.form-sub').textContent='Das ist Ihr erstes Login mit dem vorläufigen Passwort. Bitte wählen Sie jetzt Ihr eigenes Passwort.';
+    return;
+  }
   window.location.href=loginRedirectUrl;
 }
 function resetLoginUI(){
@@ -502,6 +518,13 @@ async function submitRecoveryPassword(){
     return;
   }
   sessionStorage.setItem('smartordi_user',JSON.stringify({role:profile.role,name:profile.full_name,username:updateData.user.id,isAdmin:!!profile.is_admin}));
+  // Admin-assigned direct account creation (phase92): this screen also
+  // handles that first forced password change (doLogin() sends them here
+  // instead of the e-mail recovery link) -- clear the flag now that a real
+  // password has been saved, so every later login goes straight through.
+  if(profile.must_change_password){
+    await sb.from('staff_profiles').update({must_change_password:false}).eq('id',updateData.user.id);
+  }
   // Real user request (2026-08-20): the clean /doctor and /secretary paths
   // already existed in vercel.json (for sharing a memorable link), but
   // nothing in the app's own navigation ever actually used them -- every

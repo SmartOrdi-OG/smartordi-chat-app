@@ -39,3 +39,23 @@ export async function createStaffInvite(role, fach, invitedById) {
   }
   return token;
 }
+
+// Admin-assigned alternative to the invite-link flow above (phase92):
+// instead of generating a link/QR for the new colleague to self-register
+// with, this creates their account outright (real Supabase Auth user +
+// staff_profiles row) with a Kürzel + a ready-made temporary password,
+// via the create-staff-directly Edge Function (needs the service-role key,
+// which the browser never holds). Returns { username, tempPassword,
+// email } on success -- both values are shown to the admin exactly once,
+// same as acceptStaffInvite()'s one-time Kürzel notice.
+export async function createStaffDirectly(vorname, nachname, role, fach, email) {
+  const { data, error } = await sb.functions.invoke('create-staff-directly', {
+    body: { vorname, nachname, role, fach: fach || null, email: email || null },
+  });
+  if (error || !data?.ok) {
+    const err = new Error((data && data.error) || (error && error.message) || 'create_staff_directly_failed');
+    err.code = data && data.error;
+    throw err;
+  }
+  return { username: data.username, tempPassword: data.tempPassword, email: data.email };
+}
