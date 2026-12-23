@@ -16,16 +16,31 @@ import { WeiterleitenModal, UeberweisenModal } from './PatientOverviewActions';
 // pane's "Nächste Termine" list/floating chat popup were never ported;
 // selecting a patient already opens the chat thread directly). Submitting
 // "Überweisen" opens the Kartei straight into a pre-filled Überweisung tab
-// (see karteiInitialTab/karteiUeberweisungPrefill below).
+// (see karteiInitialTab/karteiUeberweisungPrefill below). Phase 20 adds
+// doctor.html's "windows-mode": at >=1024px Kartei is always shown docked
+// beside the chat (not behind "Kartei öffnen"), following whichever
+// patient is selected -- isDesktopWidth()'s own breakpoint, same event
+// doctor.html's own syncWindowsModeState() listens for.
+function isDesktopWidth() {
+  return window.innerWidth >= 1024;
+}
+
 export default function PatientChatPane({ patient: initialPatient, onBack, doctorName, doctorId }) {
   const [patient, setPatient] = useState(initialPatient);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() => isDesktopWidth());
   const [karteiOpen, setKarteiOpen] = useState(false);
   const [karteiInitialTab, setKarteiInitialTab] = useState(null);
   const [karteiUeberweisungPrefill, setKarteiUeberweisungPrefill] = useState(null);
+  // Bumped on every "Überweisen" submit so <KarteiPanel>'s key changes even
+  // when the patient (and so karteiOpen) hasn't -- on desktop Kartei stays
+  // mounted continuously, so without this its activeTab/ueberweisungPrefill
+  // (both read once via KarteiPanel's own lazy useState initializer) would
+  // never pick up a second quick-picker submission for the same patient.
+  const [karteiGeneration, setKarteiGeneration] = useState(0);
   const [transferOpen, setTransferOpen] = useState(false);
   const [ueberweisenOpen, setUeberweisenOpen] = useState(false);
   const scrollRef = useRef(null);
@@ -38,7 +53,27 @@ export default function PatientChatPane({ patient: initialPatient, onBack, docto
   }
 
   useEffect(() => {
+    function onResize() { setIsDesktop(isDesktopWidth()); }
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // karteiOpen is a mobile-only concept (desktop visibility is isDesktop
+  // alone, see the render condition below) -- reset it on every breakpoint
+  // crossing so a "Kartei öffnen"/Überweisen open from one side doesn't
+  // leak into the other (e.g. Überweisen sets karteiOpen=true while
+  // desktop, then narrowing the window would otherwise show it stuck open
+  // as a full-width mobile overlay covering the chat).
+  useEffect(() => {
+    setKarteiOpen(false);
+  }, [isDesktop]);
+
+  useEffect(() => {
     setPatient(initialPatient);
+    // doctor.html's own selectPatient(): a newly-selected patient's Kartei
+    // always lands back on Verlauf, discarding any previous tab/prefill.
+    setKarteiInitialTab(null);
+    setKarteiUeberweisungPrefill(null);
   }, [initialPatient]);
 
   useEffect(() => {
@@ -81,56 +116,59 @@ export default function PatientChatPane({ patient: initialPatient, onBack, docto
 
   return (
     <div className="chat-area">
-      <div className="chat-header">
-        <button className="chat-back-btn" type="button" onClick={onBack}>‹</button>
-        <div className="avatar" style={{ width: 34, height: 34, fontSize: 13, background: color }}>{name[0]}</div>
-        <div>
-          <div className="chat-patient-name">{name}</div>
-          <div className="chat-patient-sub">{patient.fach || 'Patient'}</div>
-        </div>
-        <div className="chat-actions">
-          <button className="action-btn" type="button" onClick={() => setKarteiOpen(true)}>
-            <Icon name="kartei" size={14} /> Kartei öffnen
-          </button>
-          <button className="action-btn" type="button" onClick={() => setTransferOpen(true)}>Weiterleiten</button>
-          <button className="action-btn" type="button" onClick={() => setUeberweisenOpen(true)}>Überweisen</button>
-        </div>
-      </div>
-      <div className="messages" ref={scrollRef}>
-        {!loading && messages.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8', fontSize: 13 }}>Noch keine Nachrichten</div>
-        )}
-        {messages.map((m) => (
-          <div key={m.id} className={`msg-row${m.out ? ' out' : ''}`}>
-            {!m.out && <div className="avatar" style={{ width: 28, height: 28, fontSize: 11, background: color, marginBottom: 2 }}>{name[0]}</div>}
-            <div>
-              <div className="msg-bubble">{m.text}</div>
-              <span className="msg-time">{m.time}</span>
-            </div>
+      <div className="chat-thread">
+        <div className="chat-header">
+          <button className="chat-back-btn" type="button" onClick={onBack}>‹</button>
+          <div className="avatar" style={{ width: 34, height: 34, fontSize: 13, background: color }}>{name[0]}</div>
+          <div>
+            <div className="chat-patient-name">{name}</div>
+            <div className="chat-patient-sub">{patient.fach || 'Patient'}</div>
           </div>
-        ))}
-      </div>
-      <div className="chat-input-area">
-        <div className="input-row">
-          <textarea
-            ref={textareaRef}
-            className="msg-input"
-            placeholder="Nachricht schreiben..."
-            rows={1}
-            value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-              e.target.style.height = 'auto';
-              e.target.style.height = Math.min(e.target.scrollHeight, 110) + 'px';
-            }}
-          />
-          <button className="send-btn" type="button" disabled={!input.trim() || sending} onClick={handleSend}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
-          </button>
+          <div className="chat-actions">
+            <button className="action-btn kartei-oeffnen-btn" type="button" onClick={() => setKarteiOpen(true)}>
+              <Icon name="kartei" size={14} /> Kartei öffnen
+            </button>
+            <button className="action-btn" type="button" onClick={() => setTransferOpen(true)}>Weiterleiten</button>
+            <button className="action-btn" type="button" onClick={() => setUeberweisenOpen(true)}>Überweisen</button>
+          </div>
+        </div>
+        <div className="messages" ref={scrollRef}>
+          {!loading && messages.length === 0 && (
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8', fontSize: 13 }}>Noch keine Nachrichten</div>
+          )}
+          {messages.map((m) => (
+            <div key={m.id} className={`msg-row${m.out ? ' out' : ''}`}>
+              {!m.out && <div className="avatar" style={{ width: 28, height: 28, fontSize: 11, background: color, marginBottom: 2 }}>{name[0]}</div>}
+              <div>
+                <div className="msg-bubble">{m.text}</div>
+                <span className="msg-time">{m.time}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="chat-input-area">
+          <div className="input-row">
+            <textarea
+              ref={textareaRef}
+              className="msg-input"
+              placeholder="Nachricht schreiben..."
+              rows={1}
+              value={input}
+              onChange={(e) => {
+                setInput(e.target.value);
+                e.target.style.height = 'auto';
+                e.target.style.height = Math.min(e.target.scrollHeight, 110) + 'px';
+              }}
+            />
+            <button className="send-btn" type="button" disabled={!input.trim() || sending} onClick={handleSend}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
+            </button>
+          </div>
         </div>
       </div>
-      {karteiOpen && (
+      {(karteiOpen || isDesktop) && (
         <KarteiPanel
+          key={patient.id + '-' + karteiGeneration}
           patient={patient}
           onClose={closeKartei}
           onPatientUpdated={setPatient}
@@ -150,6 +188,7 @@ export default function PatientChatPane({ patient: initialPatient, onBack, docto
             setUeberweisenOpen(false);
             setKarteiInitialTab('ueberweisung');
             setKarteiUeberweisungPrefill({ fach, an: arzt });
+            setKarteiGeneration((g) => g + 1);
             setKarteiOpen(true);
           }}
         />
