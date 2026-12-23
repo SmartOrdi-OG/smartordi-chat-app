@@ -71,6 +71,19 @@ export async function updatePracticeField(practiceId, field, value) {
   }
 }
 
+// Colleague roster for the "Patient weiterleiten" quick-picker (chat
+// overview) -- every other 'arzt' at this practice (RLS already scopes
+// staff_profiles to the caller's own practice_id), excluding the caller.
+export async function listColleagueDoctors(excludeId) {
+  const { data, error } = await sb.from('staff_profiles').select('id,full_name,fach')
+    .eq('role', 'arzt').neq('id', excludeId).order('full_name');
+  if (error) {
+    console.error('listColleagueDoctors failed', error);
+    return [];
+  }
+  return (data || []).map((p) => ({ id: p.id, fullName: p.full_name, fach: p.fach || null }));
+}
+
 // On load, Supabase Auth itself persists the session (localStorage) --
 // this just re-resolves the real staff_profiles row for whatever session
 // comes back, mirroring login.html's own post-sign-in lookup.

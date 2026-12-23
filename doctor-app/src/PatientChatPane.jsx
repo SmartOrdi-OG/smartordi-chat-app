@@ -4,12 +4,19 @@ import { getMessagesForPatient, sendMessageToPatient } from './lib/patientsData'
 import { colorForName } from './lib/avatarColor';
 import { showToast } from './lib/toast';
 import KarteiPanel from './KarteiPanel';
+import { WeiterleitenModal, UeberweisenModal } from './PatientOverviewActions';
 
 // Mirrors doctor.html's own clinic chat pane (#view-clinic's chat-area),
 // simplified for this phase: plain text messages only, no Aktionen menu
 // (Atteste/Impfung/Dokumente) yet -- those are later phases, same order
 // secretary-app's own port added them in. Phase 4 adds the "Kartei
-// öffnen" action (#karteiBtn), opening the first Kartei slice.
+// öffnen" action (#karteiBtn), opening the first Kartei slice. Phase 18
+// adds the "Weiterleiten"/"Überweisen" quick-pickers -- modals here rather
+// than doctor.html's always-visible #patientOverviewPane sidebar (that
+// pane's "Nächste Termine" list/floating chat popup were never ported;
+// selecting a patient already opens the chat thread directly). Submitting
+// "Überweisen" opens the Kartei straight into a pre-filled Überweisung tab
+// (see karteiInitialTab/karteiUeberweisungPrefill below).
 export default function PatientChatPane({ patient: initialPatient, onBack, doctorName, doctorId }) {
   const [patient, setPatient] = useState(initialPatient);
   const [messages, setMessages] = useState([]);
@@ -17,8 +24,18 @@ export default function PatientChatPane({ patient: initialPatient, onBack, docto
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [karteiOpen, setKarteiOpen] = useState(false);
+  const [karteiInitialTab, setKarteiInitialTab] = useState(null);
+  const [karteiUeberweisungPrefill, setKarteiUeberweisungPrefill] = useState(null);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [ueberweisenOpen, setUeberweisenOpen] = useState(false);
   const scrollRef = useRef(null);
   const textareaRef = useRef(null);
+
+  function closeKartei() {
+    setKarteiOpen(false);
+    setKarteiInitialTab(null);
+    setKarteiUeberweisungPrefill(null);
+  }
 
   useEffect(() => {
     setPatient(initialPatient);
@@ -75,6 +92,8 @@ export default function PatientChatPane({ patient: initialPatient, onBack, docto
           <button className="action-btn" type="button" onClick={() => setKarteiOpen(true)}>
             <Icon name="kartei" size={14} /> Kartei öffnen
           </button>
+          <button className="action-btn" type="button" onClick={() => setTransferOpen(true)}>Weiterleiten</button>
+          <button className="action-btn" type="button" onClick={() => setUeberweisenOpen(true)}>Überweisen</button>
         </div>
       </div>
       <div className="messages" ref={scrollRef}>
@@ -113,10 +132,26 @@ export default function PatientChatPane({ patient: initialPatient, onBack, docto
       {karteiOpen && (
         <KarteiPanel
           patient={patient}
-          onClose={() => setKarteiOpen(false)}
+          onClose={closeKartei}
           onPatientUpdated={setPatient}
           doctorName={doctorName}
           doctorId={doctorId}
+          initialTab={karteiInitialTab}
+          ueberweisungPrefill={karteiUeberweisungPrefill}
+        />
+      )}
+      {transferOpen && (
+        <WeiterleitenModal patient={patient} doctorId={doctorId} onClose={() => setTransferOpen(false)} />
+      )}
+      {ueberweisenOpen && (
+        <UeberweisenModal
+          onClose={() => setUeberweisenOpen(false)}
+          onStart={(fach, arzt) => {
+            setUeberweisenOpen(false);
+            setKarteiInitialTab('ueberweisung');
+            setKarteiUeberweisungPrefill({ fach, an: arzt });
+            setKarteiOpen(true);
+          }}
         />
       )}
     </div>

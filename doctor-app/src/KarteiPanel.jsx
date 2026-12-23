@@ -55,11 +55,15 @@ function KRow({ label, value }) {
 // Drucken/Per Chat senden, same pattern as Rezept. Phase 15 added
 // Überweisung (KarteiUeberweisung.jsx) -- the ÖGK referral form/PDF, as a
 // normal top-level tab like every other formerly-"Mehr"-only tab before
-// it; doctor.html itself moved on to a "Patient überweisen" quick-picker
-// in its separate chat-overview pane that pre-fills this same tab (and a
+// it. doctor.html itself also has a "Patient überweisen" quick-picker in
+// its separate chat-overview pane that pre-fills this same tab (and a
 // related "Patient weiterleiten" internal-colleague transfer feature) --
-// both still deferred, since they're a genuinely different UI area, not
-// the Kartei tab itself. Phase 16 added "Suche" (KarteiSuche.jsx) -- a
+// both live in PatientChatPane.jsx/PatientOverviewActions.jsx as of Phase
+// 18, since they're a genuinely different UI area, not the Kartei tab
+// itself; this panel only accepts the resulting initialTab/
+// ueberweisungPrefill props so that quick-picker can jump straight to a
+// pre-filled Überweisung tab instead of a doctor finding it themselves.
+// Phase 16 added "Suche" (KarteiSuche.jsx) -- a
 // practice-wide Name/SV-Nummer/Geburtsdatum patient lookup, independent of
 // the already-rendered sidebar list; picking a result re-points this SAME
 // open Kartei overlay at that patient (see the local `patient` state
@@ -84,9 +88,9 @@ function KRow({ label, value }) {
 // doctor.html's own desktop-vs-mobile split (a permanently-docked sidebar
 // in "windows-mode", a full-screen slide-in elsewhere) -- that windows-mode
 // multi-window system doesn't exist in doctor-app yet.
-export default function KarteiPanel({ patient: patientProp, onClose, onPatientUpdated, doctorName, doctorId }) {
+export default function KarteiPanel({ patient: patientProp, onClose, onPatientUpdated, doctorName, doctorId, initialTab, ueberweisungPrefill }) {
   const [patient, setPatient] = useState(patientProp);
-  const [activeTab, setActiveTab] = useState('verlauf');
+  const [activeTab, setActiveTab] = useState(initialTab || 'verlauf');
   const [noShowCount, setNoShowCount] = useState(0);
   const [caveEditing, setCaveEditing] = useState(false);
   const [caveInput, setCaveInput] = useState(patientProp.cave || '');
@@ -256,7 +260,7 @@ export default function KarteiPanel({ patient: patientProp, onClose, onPatientUp
         {activeTab === 'mkp' && <KarteiMkp patient={patient} doctorId={doctorId} />}
         {activeTab === 'pflegefreistellung' && <KarteiPflegefreistellung patient={patient} doctorId={doctorId} />}
         {activeTab === 'arbeitsunfaehigkeit' && <KarteiArbeitsunfaehigkeit patient={patient} doctorId={doctorId} />}
-        {activeTab === 'ueberweisung' && <KarteiUeberweisung patient={patient} doctorId={doctorId} />}
+        {activeTab === 'ueberweisung' && <KarteiUeberweisung patient={patient} doctorId={doctorId} initialFach={ueberweisungPrefill?.fach} initialAn={ueberweisungPrefill?.an} />}
         {activeTab === 'suche' && <KarteiSuche onOpenPatient={openPatientHere} />}
       </div>
 
