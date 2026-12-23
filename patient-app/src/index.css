@@ -264,6 +264,15 @@ body {
 .app-shell .msg-row.out .msg-bubble { background: var(--p-teal-bg); color: var(--p-teal); border-bottom-left-radius: 16px; border-bottom-right-radius: 4px; }
 .app-shell .msg-time { font-size: 10px; color: var(--p-muted); margin-top: 4px; display: block; text-align: right; }
 .app-shell .msg-row.out .msg-time { color: rgba(14,94,86,0.65); }
+/* CHAT DOCUMENT CARD (Phase 23) -- a document/PDF attached to a chat
+   message, ported 1:1 from patient.html's own .doc-msg/.doc-icon/.doc-info/
+   .doc-name/.doc-size (same card, same nesting inside .msg-bubble, as
+   doctor.html's chat). */
+.app-shell .doc-msg { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #f8fafc; border-radius: 10px; border: 1px solid var(--p-border); max-width: 240px; }
+.app-shell .doc-icon { flex-shrink: 0; color: var(--p-teal); }
+.app-shell .doc-info { flex: 1; min-width: 0; }
+.app-shell .doc-name { font-size: 13px; font-weight: 700; overflow-wrap: break-word; word-break: break-word; color: var(--p-slate); }
+.app-shell .doc-size { font-size: 11px; opacity: 0.7; }
 .app-shell .chat-input-area { background: white; border-top: 1px solid var(--p-border); padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .app-shell .chat-input-wrap { flex: 1; background: #FFFFFF; border: 1.5px solid var(--p-border); border-radius: 22px; display: flex; align-items: center; padding: 4px 6px 4px 16px; }
 .app-shell .chat-input-wrap:focus-within { border-color: var(--p-teal); }

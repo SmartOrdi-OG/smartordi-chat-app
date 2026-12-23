@@ -114,15 +114,17 @@ export async function getTotalMessageCount() {
 // ── CHAT (patient_messages) -- same table/shape secretary-app's own chat
 // uses (both staff roles message the same patient thread). dir:'in' = from
 // the patient, dir:'out' = from staff. ──
-const MESSAGE_COLUMNS = 'id,patient_id,dir,type,text,filename,doc_id,created_at';
+const MESSAGE_COLUMNS = 'id,patient_id,dir,type,text,filename,doc_id,doc_sub,created_at';
 
 function messageRowToJs(row) {
   return {
     id: row.id,
     out: row.dir === 'out',
+    type: row.type,
     text: row.text,
     filename: row.filename || null,
     docId: row.doc_id || null,
+    sub: row.doc_sub || null,
     time: row.created_at
       ? new Date(row.created_at).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })
       : '',
@@ -151,10 +153,8 @@ export async function sendMessageToPatient(patientId, text) {
 
 // Same shape doctor.html's own appendRealMessage() writes for a generated
 // document (Rezept/Überweisung/Attest) sent via chat instead of printed --
-// kept separate from the plain-text sendMessageToPatient() above since the
-// chat thread doesn't render these as document cards yet (that's deferred
-// along with the rest of the Dokumente tab); the text itself already reads
-// fine as a normal message in the meantime.
+// kept separate from the plain-text sendMessageToPatient() above since this
+// writes type:'uw' (rendered as a document card, see PatientChatPane.jsx).
 export async function sendDocumentMessageToPatient(patientId, { text, filename, docId, docSub, msgKey, msgParams }) {
   const row = {
     patient_id: patientId, dir: 'out', type: 'uw', text,
