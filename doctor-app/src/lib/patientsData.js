@@ -82,6 +82,15 @@ export async function listPatients(limit) {
   return (data || []).map(patientRowToJs);
 }
 
+// Single-patient fetch by id -- used by KalenderView.jsx to open a Kartei
+// straight from a Termin card (which only carries patientId/patient name,
+// not the full row KarteiPanel needs).
+export async function getPatientById(id) {
+  const { data, error } = await sb.from('patients').select(PATIENTS_COLUMNS).eq('id', id).maybeSingle();
+  if (error || !data) return null;
+  return patientRowToJs(data);
+}
+
 // Dashboard stat-card counts -- count-only queries (same { count: 'exact',
 // head: true } pattern as getNoShowCount() below), not the full rows.
 export async function getActivePatientCount() {
