@@ -12,8 +12,9 @@ import KarteiLabor from './KarteiLabor';
 import KarteiMkp from './KarteiMkp';
 import KarteiPflegefreistellung from './KarteiPflegefreistellung';
 import KarteiArbeitsunfaehigkeit from './KarteiArbeitsunfaehigkeit';
+import KarteiUeberweisung from './KarteiUeberweisung';
 
-const LOCKED_TABS = ['Mehr ▾'];
+const LOCKED_TABS = ['Suche', 'CSV/PDF Export'];
 
 const GESCHLECHT_LABELS = { m: 'Männlich', w: 'Weiblich', d: 'Divers' };
 
@@ -48,11 +49,19 @@ function KRow({ label, value }) {
 // the patient. Phase 14 added the two Atteste tabs
 // (KarteiPflegefreistellung.jsx/KarteiArbeitsunfaehigkeit.jsx) --
 // Pflegefreistellung (§16 UrlG) and Arbeitsunfähigkeitsmeldung, each with
-// Drucken/Per Chat senden, same pattern as Rezept.
+// Drucken/Per Chat senden, same pattern as Rezept. Phase 15 added
+// Überweisung (KarteiUeberweisung.jsx) -- the ÖGK referral form/PDF, as a
+// normal top-level tab like every other formerly-"Mehr"-only tab before
+// it; doctor.html itself moved on to a "Patient überweisen" quick-picker
+// in its separate chat-overview pane that pre-fills this same tab (and a
+// related "Patient weiterleiten" internal-colleague transfer feature) --
+// both still deferred, since they're a genuinely different UI area, not
+// the Kartei tab itself.
 // doctor.html's own Kartei is far bigger than this still (
-// Überweisung/CSV+PDF export tabs, a permanently-docked
-// "windows-mode" desktop layout) -- all of that is deliberately deferred
-// to later phases, same incremental approach as secretary-app's own port.
+// the Kartei-internal "Suche" patient-lookup tab, CSV+PDF export, a
+// permanently-docked "windows-mode" desktop layout) -- all of that is
+// deliberately deferred to later phases, same incremental approach as
+// secretary-app's own port.
 // Presented as a single slide-in overlay on every screen size, rather than
 // doctor.html's own desktop-vs-mobile split (a permanently-docked sidebar
 // in "windows-mode", a full-screen slide-in elsewhere) -- that windows-mode
@@ -119,6 +128,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         <button type="button" className={`kartei-tab${activeTab === 'mkp' ? ' active' : ''}`} onClick={() => setActiveTab('mkp')}>MKP</button>
         <button type="button" className={`kartei-tab${activeTab === 'pflegefreistellung' ? ' active' : ''}`} onClick={() => setActiveTab('pflegefreistellung')}>Pflegefreistellung</button>
         <button type="button" className={`kartei-tab${activeTab === 'arbeitsunfaehigkeit' ? ' active' : ''}`} onClick={() => setActiveTab('arbeitsunfaehigkeit')}>Arbeitsunfähigkeit</button>
+        <button type="button" className={`kartei-tab${activeTab === 'ueberweisung' ? ' active' : ''}`} onClick={() => setActiveTab('ueberweisung')}>Überweisung</button>
         {LOCKED_TABS.map((label) => (
           <button type="button" key={label} className="kartei-tab kartei-tab-locked" disabled title="Noch nicht verfügbar">{label}</button>
         ))}
@@ -197,6 +207,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         {activeTab === 'mkp' && <KarteiMkp patient={patient} doctorId={doctorId} />}
         {activeTab === 'pflegefreistellung' && <KarteiPflegefreistellung patient={patient} doctorId={doctorId} />}
         {activeTab === 'arbeitsunfaehigkeit' && <KarteiArbeitsunfaehigkeit patient={patient} doctorId={doctorId} />}
+        {activeTab === 'ueberweisung' && <KarteiUeberweisung patient={patient} doctorId={doctorId} />}
       </div>
     </div>
   );
