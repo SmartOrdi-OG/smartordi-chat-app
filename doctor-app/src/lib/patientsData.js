@@ -84,13 +84,15 @@ export async function getTotalMessageCount() {
 // ── CHAT (patient_messages) -- same table/shape secretary-app's own chat
 // uses (both staff roles message the same patient thread). dir:'in' = from
 // the patient, dir:'out' = from staff. ──
-const MESSAGE_COLUMNS = 'id,patient_id,dir,type,text,created_at';
+const MESSAGE_COLUMNS = 'id,patient_id,dir,type,text,filename,doc_id,created_at';
 
 function messageRowToJs(row) {
   return {
     id: row.id,
     out: row.dir === 'out',
     text: row.text,
+    filename: row.filename || null,
+    docId: row.doc_id || null,
     time: row.created_at
       ? new Date(row.created_at).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })
       : '',
@@ -112,6 +114,26 @@ export async function sendMessageToPatient(patientId, text) {
   const { data, error } = await sb.from('patient_messages').insert(row).select(MESSAGE_COLUMNS).single();
   if (error) {
     console.error('sendMessageToPatient failed', error);
+    throw error;
+  }
+  return messageRowToJs(data);
+}
+
+// Same shape doctor.html's own appendRealMessage() writes for a generated
+// document (Rezept/Überweisung/Attest) sent via chat instead of printed --
+// kept separate from the plain-text sendMessageToPatient() above since the
+// chat thread doesn't render these as document cards yet (that's deferred
+// along with the rest of the Dokumente tab); the text itself already reads
+// fine as a normal message in the meantime.
+export async function sendDocumentMessageToPatient(patientId, { text, filename, docId, docSub, msgKey, msgParams }) {
+  const row = {
+    patient_id: patientId, dir: 'out', type: 'uw', text,
+    filename: filename || null, doc_id: docId || null, doc_sub: docSub || null,
+    msg_key: msgKey || null, msg_params: msgParams || null,
+  };
+  const { data, error } = await sb.from('patient_messages').insert(row).select(MESSAGE_COLUMNS).single();
+  if (error) {
+    console.error('sendDocumentMessageToPatient failed', error);
     throw error;
   }
   return messageRowToJs(data);

@@ -71,7 +71,7 @@ export default function PraxisView({ profile }) {
         </div>
       </div>
       {selectedPatient
-        ? <PatientChatPane patient={selectedPatient} onBack={() => setSelectedPatient(null)} doctorName={profile.fullName} />
+        ? <PatientChatPane patient={selectedPatient} onBack={() => setSelectedPatient(null)} doctorName={profile.fullName} doctorId={profile.id} />
         : <div className="chat-area" style={{ alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: 13 }}>Wählen Sie einen Patienten aus der Liste</div>}
     </div>
   );
