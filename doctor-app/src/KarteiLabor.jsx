@@ -155,7 +155,7 @@ export default function KarteiLabor({ patient, doctorId }) {
       {docs !== null && docs.map((d) => <DocRow key={d.id} doc={d} onDownload={handleDownload} onDelete={handleDelete} />)}
 
       <div className="k-form-card" style={{ marginTop: 14 }}>
-        <div className="k-form-section">Schnellnotiz (ohne PDF)</div>
+        <div className="k-form-card-title">Schnellnotiz (ohne PDF)</div>
         <div className="k-form-row">
           <label className="k-form-label">Titel</label>
           <input className="k-form-input" value={note.titel} onChange={(e) => setNote({ ...note, titel: e.target.value })} placeholder="z.B. Harnstreifen-Test" />
@@ -170,7 +170,7 @@ export default function KarteiLabor({ patient, doctorId }) {
       </div>
 
       <div className="k-form-card" style={{ marginTop: 14 }}>
-        <div className="k-form-section">Befund hochladen</div>
+        <div className="k-form-card-title">Befund hochladen</div>
         <div className="k-form-row">
           <label className="k-form-label">Titel</label>
           <input className="k-form-input" value={uploadTitel} onChange={(e) => setUploadTitel(e.target.value)} placeholder="z.B. Laborbefund 11.11.2026" />

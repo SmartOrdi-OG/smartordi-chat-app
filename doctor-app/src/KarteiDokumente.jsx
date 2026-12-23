@@ -107,7 +107,7 @@ export default function KarteiDokumente({ patient, doctorId }) {
       {docs !== null && docs.map((d) => <DocRow key={d.id} doc={d} onDownload={handleDownload} onDelete={handleDelete} />)}
 
       <div className="k-form-card" style={{ marginTop: 14 }}>
-        <div className="k-form-section">Dokument hochladen</div>
+        <div className="k-form-card-title">Dokument hochladen</div>
         <div className="k-form-row">
           <label className="k-form-label">Titel</label>
           <input className="k-form-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z.B. Laborbefund 11.11.2026" />

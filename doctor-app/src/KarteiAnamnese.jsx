@@ -152,7 +152,7 @@ function EditBlock({ block, data, onChange }) {
     return <div className="k-form-row-3">{block.fields.map((f) => <EditField key={f.key} field={f} data={data} onChange={onChange} />)}</div>;
   }
   if (block.kind === 'subheader') {
-    return <div className="k-form-section">{block.label}</div>;
+    return <div className="k-form-card-title">{block.label}</div>;
   }
   return null;
 }

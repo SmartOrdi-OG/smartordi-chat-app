@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { MKP_EXAMS, mkpAgeDays, mkpStatusFor } from './lib/mkpExams';
 import { getMkpExamsForPatient, saveMkpExam } from './lib/mkpData';
 import { showToast } from './lib/toast';
+import MkpFieldIcon from './lib/mkpFieldIcon.jsx';
 
 // Kartei "MKP" (Mutter-Kind-Pass) tab -- the doctor's own staff-only record
 // of the 13 standard Austrian pediatric checkups, ported from
@@ -14,7 +15,7 @@ function MkpField({ field, value, onChange }) {
   if (field.type === 'num') {
     return (
       <div className="k-form-row">
-        <label className="k-form-label">{field.label}</label>
+        <label className="k-form-label k-form-label-icon"><MkpFieldIcon label={field.label} />{field.label}</label>
         <input type="number" className="k-form-input" value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))} />
       </div>
     );
@@ -22,7 +23,7 @@ function MkpField({ field, value, onChange }) {
   if (field.type === 'text') {
     return (
       <div className="k-form-row">
-        <label className="k-form-label">{field.label}</label>
+        <label className="k-form-label k-form-label-icon"><MkpFieldIcon label={field.label} />{field.label}</label>
         <input type="text" className="k-form-input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
       </div>
     );
@@ -30,7 +31,7 @@ function MkpField({ field, value, onChange }) {
   if (field.type === 'textarea') {
     return (
       <div className="k-form-row">
-        <label className="k-form-label">{field.label}</label>
+        <label className="k-form-label k-form-label-icon"><MkpFieldIcon label={field.label} />{field.label}</label>
         <textarea className="k-form-input" rows={2} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
       </div>
     );
@@ -38,7 +39,7 @@ function MkpField({ field, value, onChange }) {
   if (field.type === 'yn') {
     return (
       <div className="k-mkp-toggle-row">
-        <span className="k-mkp-toggle-label">{field.label}</span>
+        <span className="k-mkp-toggle-label"><MkpFieldIcon label={field.label} />{field.label}</span>
         <span>
           <label><input type="radio" name={field.id} checked={value === 'ja'} onChange={() => onChange('ja')} /> Ja</label>
           <label style={{ marginLeft: 10 }}><input type="radio" name={field.id} checked={value === 'nein'} onChange={() => onChange('nein')} /> Nein</label>
@@ -49,7 +50,7 @@ function MkpField({ field, value, onChange }) {
   if (field.type === 'status') {
     return (
       <div className="k-mkp-toggle-row">
-        <span className="k-mkp-toggle-label">{field.label}</span>
+        <span className="k-mkp-toggle-label"><MkpFieldIcon label={field.label} />{field.label}</span>
         <span>
           <label><input type="radio" name={field.id} checked={value === 'unauffaellig'} onChange={() => onChange('unauffaellig')} /> Unauffällig</label>
           <label style={{ marginLeft: 10 }}><input type="radio" name={field.id} checked={value === 'auffaellig'} onChange={() => onChange('auffaellig')} /> Auffällig</label>
@@ -60,7 +61,7 @@ function MkpField({ field, value, onChange }) {
   if (field.type === 'check') {
     return (
       <label className="k-mkp-check-row">
-        <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} /> {field.label}
+        <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} /> <MkpFieldIcon label={field.label} />{field.label}
       </label>
     );
   }
@@ -110,7 +111,7 @@ export default function KarteiMkp({ patient, doctorId }) {
       <div className="k-impfung">
         <button type="button" className="k-mkp-back" onClick={() => setOpenExamKey(null)}>← Zurück zur Übersicht</button>
         <div className="k-form-card">
-          <div className="k-form-section">{exam.title} — {exam.ageLabel}</div>
+          <div className="k-form-card-title">{exam.title} — {exam.ageLabel}</div>
           {exam.fields.map((f) => (
             <MkpField key={f.id} field={f} value={formData[f.id]} onChange={(v) => setFormData((d) => ({ ...d, [f.id]: v }))} />
           ))}
