@@ -111,6 +111,16 @@ export default function App() {
     });
   }, []);
 
+  // doctor.html's own syncWindowsModeState(): body.windows-mode gates
+  // desktop-only typography/layout tweaks (Phase 20's docked Kartei panel,
+  // among others) purely off viewport width, re-evaluated on resize.
+  useEffect(() => {
+    function sync() { document.body.classList.toggle('windows-mode', window.innerWidth >= 1024); }
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, []);
+
   async function handleLogout() {
     await staffSignOut();
     window.location.href = '/login';
