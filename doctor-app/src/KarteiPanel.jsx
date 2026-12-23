@@ -6,6 +6,7 @@ import { showToast } from './lib/toast';
 import KarteiVerlauf from './KarteiVerlauf';
 import KarteiAnamnese from './KarteiAnamnese';
 import KarteiRezept from './KarteiRezept';
+import KarteiImpfung from './KarteiImpfung';
 
 const LOCKED_TABS = ['Mehr ▾'];
 
@@ -30,11 +31,12 @@ function KRow({ label, value }) {
 // patient's own submitted questionnaire (KarteiAnamnese.jsx); doctor-side
 // editing stays deferred. Phase 9 made Rezept real too (KarteiRezept.jsx) --
 // the Kassenrezept form, non-blocking CDSS alerts, Drucken/Per Chat senden.
-// doctor.html's own Kartei is far bigger than this still (Impfung/MKP/
-// Labor/Dokumente/Atteste/Überweisung/CSV+PDF export tabs, a permanently-
-// docked "windows-mode" desktop layout) -- all of that is deliberately
-// deferred to later phases, same incremental approach as secretary-app's
-// own port.
+// Phase 10 added Impfung (KarteiImpfung.jsx) -- vaccination history, a
+// due-vaccines warning, an inline entry form, and Impfpass PDF printing.
+// doctor.html's own Kartei is far bigger than this still (MKP/Labor/
+// Dokumente/Atteste/Überweisung/CSV+PDF export tabs, a permanently-docked
+// "windows-mode" desktop layout) -- all of that is deliberately deferred
+// to later phases, same incremental approach as secretary-app's own port.
 // Presented as a single slide-in overlay on every screen size, rather than
 // doctor.html's own desktop-vs-mobile split (a permanently-docked sidebar
 // in "windows-mode", a full-screen slide-in elsewhere) -- that windows-mode
@@ -95,6 +97,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         <button type="button" className={`kartei-tab${activeTab === 'verlauf' ? ' active' : ''}`} onClick={() => setActiveTab('verlauf')}>Verlauf</button>
         <button type="button" className={`kartei-tab${activeTab === 'anamnese' ? ' active' : ''}`} onClick={() => setActiveTab('anamnese')}>Anamnese</button>
         <button type="button" className={`kartei-tab${activeTab === 'rezept' ? ' active' : ''}`} onClick={() => setActiveTab('rezept')}>Rezept</button>
+        <button type="button" className={`kartei-tab${activeTab === 'impfung' ? ' active' : ''}`} onClick={() => setActiveTab('impfung')}>Impfung</button>
         {LOCKED_TABS.map((label) => (
           <button type="button" key={label} className="kartei-tab kartei-tab-locked" disabled title="Noch nicht verfügbar">{label}</button>
         ))}
@@ -167,6 +170,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
 
         {activeTab === 'anamnese' && <KarteiAnamnese patient={patient} />}
         {activeTab === 'rezept' && <KarteiRezept patient={patient} doctorId={doctorId} />}
+        {activeTab === 'impfung' && <KarteiImpfung patient={patient} doctorId={doctorId} />}
       </div>
     </div>
   );
