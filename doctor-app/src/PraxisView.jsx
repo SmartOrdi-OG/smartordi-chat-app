@@ -23,7 +23,7 @@ function PatientItem({ p, active, onClick }) {
 // Termine/Vertretung data this app doesn't have wired up yet); just an
 // alphabetical roster + the chat thread, same starting scope
 // secretary-app's own patient list had before its later phases.
-export default function PraxisView() {
+export default function PraxisView({ profile }) {
   const [patients, setPatients] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
   const [query, setQuery] = useState('');
@@ -71,7 +71,7 @@ export default function PraxisView() {
         </div>
       </div>
       {selectedPatient
-        ? <PatientChatPane patient={selectedPatient} onBack={() => setSelectedPatient(null)} />
+        ? <PatientChatPane patient={selectedPatient} onBack={() => setSelectedPatient(null)} doctorName={profile.fullName} />
         : <div className="chat-area" style={{ alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: 13 }}>Wählen Sie einen Patienten aus der Liste</div>}
     </div>
   );
