@@ -9,6 +9,7 @@ import KarteiRezept from './KarteiRezept';
 import KarteiImpfung from './KarteiImpfung';
 import KarteiDokumente from './KarteiDokumente';
 import KarteiLabor from './KarteiLabor';
+import KarteiMkp from './KarteiMkp';
 
 const LOCKED_TABS = ['Mehr ▾'];
 
@@ -40,7 +41,10 @@ function KRow({ label, value }) {
 // patient sees in their own Dokumente tab. Phase 12 added Labor
 // (KarteiLabor.jsx) -- a category-filtered lens over that same table
 // (category='befund') plus read-only imported patient_lab_results values.
-// doctor.html's own Kartei is far bigger than this still (MKP/
+// Phase 13 added MKP (KarteiMkp.jsx) -- the 13 standard Austrian
+// pediatric checkups (mkp_untersuchungen), staff-only, never shown to
+// the patient.
+// doctor.html's own Kartei is far bigger than this still (
 // Atteste/Überweisung/CSV+PDF export tabs, a permanently-docked
 // "windows-mode" desktop layout) -- all of that is deliberately deferred
 // to later phases, same incremental approach as secretary-app's own port.
@@ -107,6 +111,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         <button type="button" className={`kartei-tab${activeTab === 'impfung' ? ' active' : ''}`} onClick={() => setActiveTab('impfung')}>Impfung</button>
         <button type="button" className={`kartei-tab${activeTab === 'dokumente' ? ' active' : ''}`} onClick={() => setActiveTab('dokumente')}>Dokumente</button>
         <button type="button" className={`kartei-tab${activeTab === 'labor' ? ' active' : ''}`} onClick={() => setActiveTab('labor')}>Labor</button>
+        <button type="button" className={`kartei-tab${activeTab === 'mkp' ? ' active' : ''}`} onClick={() => setActiveTab('mkp')}>MKP</button>
         {LOCKED_TABS.map((label) => (
           <button type="button" key={label} className="kartei-tab kartei-tab-locked" disabled title="Noch nicht verfügbar">{label}</button>
         ))}
@@ -182,6 +187,7 @@ export default function KarteiPanel({ patient, onClose, onPatientUpdated, doctor
         {activeTab === 'impfung' && <KarteiImpfung patient={patient} doctorId={doctorId} />}
         {activeTab === 'dokumente' && <KarteiDokumente patient={patient} doctorId={doctorId} />}
         {activeTab === 'labor' && <KarteiLabor patient={patient} doctorId={doctorId} />}
+        {activeTab === 'mkp' && <KarteiMkp patient={patient} doctorId={doctorId} />}
       </div>
     </div>
   );

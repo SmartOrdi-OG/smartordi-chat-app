@@ -272,6 +272,19 @@ body {
 .k-labor-results-value { display: flex; align-items: center; gap: 10px; color: #475569; }
 .k-labor-results-date { color: #94a3b8; font-size: 11px; }
 
+/* KARTEI MKP (Phase 13) -- the exam list (reusing k-impf-eintrag-main's
+   title/sub styling) + the per-exam edit form's toggle/checkbox rows. */
+.k-mkp-row { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.k-mkp-row:hover { border-color: #0E5E56; }
+.k-mkp-status { font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 8px; flex-shrink: 0; white-space: nowrap; }
+.k-mkp-status-done { background: #dcfce7; color: #16a34a; }
+.k-mkp-status-due { background: #fee2e2; color: #dc2626; }
+.k-mkp-status-upcoming { background: #f1f5f9; color: #94a3b8; }
+.k-mkp-back { background: none; border: none; color: #0E5E56; font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 0 0 12px; font-family: inherit; }
+.k-mkp-toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; gap: 10px; }
+.k-mkp-toggle-label { color: #0f172a; font-weight: 600; }
+.k-mkp-check-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; font-size: 12.5px; font-weight: 600; color: #0f172a; cursor: pointer; }
+
 /* DASHBOARD -- ported from doctor.html's own #view-dashboard header/stats-
    grid/dash-card rules. 'Fraunces' (the real .dash-title span font) is
    only ever @font-face'd in doctor.html's landing-page style block, which
