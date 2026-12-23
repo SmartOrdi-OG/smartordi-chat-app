@@ -14,8 +14,10 @@ import KarteiPflegefreistellung from './KarteiPflegefreistellung';
 import KarteiArbeitsunfaehigkeit from './KarteiArbeitsunfaehigkeit';
 import KarteiUeberweisung from './KarteiUeberweisung';
 import KarteiSuche from './KarteiSuche';
-
-const LOCKED_TABS = ['CSV/PDF Export'];
+import KarteiReportModal from './KarteiReportModal';
+import { exportPatientCsv } from './lib/reportData';
+import { getImpfungenForPatient } from './lib/impfungenData';
+import { getVisitsForPatient } from './lib/visitsData';
 
 const GESCHLECHT_LABELS = { m: 'Männlich', w: 'Weiblich', d: 'Divers' };
 
@@ -64,10 +66,20 @@ function KRow({ label, value }) {
 // below), exactly like doctor.html's own openKarteiForPatient() does to
 // its single global Kartei DOM, without needing to also switch which chat
 // thread is open behind it.
-// doctor.html's own Kartei is far bigger than this still (CSV+PDF export,
-// a permanently-docked "windows-mode" desktop layout) -- all of that is
-// deliberately deferred to later phases, same incremental approach as
-// secretary-app's own port.
+// Phase 17 added the two action buttons every other formerly-"Mehr"-tab
+// phase left locked -- "Als PDF" (KarteiReportModal.jsx, a full à-la-carte
+// "Bericht senden": pick sections, send to the patient's chat/e-mail or a
+// free-typed external doctor's e-mail via the real send-report-email Edge
+// Function, and/or just download) and "Als CSV" (exportPatientCsv(),
+// lib/reportData.js -- a one-row Stammdaten/Impfungen/Krankengeschichte
+// download, same as doctor.html's own). Unlike every other e-mail-shaped
+// feature touched so far in this project (Überweisung's dropped "E-Mail
+// senden" checkbox was purely decorative), this one actually sends real
+// mail -- see KarteiReportModal.jsx's own header comment for the two
+// safeguards carried over faithfully from the vendor source.
+// doctor.html's own Kartei is still bigger than this (a permanently-docked
+// "windows-mode" desktop layout) -- deliberately deferred, same
+// incremental approach as secretary-app's own port.
 // Presented as a single slide-in overlay on every screen size, rather than
 // doctor.html's own desktop-vs-mobile split (a permanently-docked sidebar
 // in "windows-mode", a full-screen slide-in elsewhere) -- that windows-mode
@@ -79,6 +91,13 @@ export default function KarteiPanel({ patient: patientProp, onClose, onPatientUp
   const [caveEditing, setCaveEditing] = useState(false);
   const [caveInput, setCaveInput] = useState(patientProp.cave || '');
   const [savingCave, setSavingCave] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+
+  async function handleExportCsv() {
+    const [impfungen, visits] = await Promise.all([getImpfungenForPatient(patient.id), getVisitsForPatient(patient.id)]);
+    exportPatientCsv(patient, impfungen, visits);
+    showToast('Patientendaten exportiert');
+  }
 
   // Follows the chat's own patient when a DIFFERENT chat is opened behind
   // this Kartei (same patient id -> no-op, so an in-place edit below
@@ -160,9 +179,8 @@ export default function KarteiPanel({ patient: patientProp, onClose, onPatientUp
         <button type="button" className={`kartei-tab${activeTab === 'arbeitsunfaehigkeit' ? ' active' : ''}`} onClick={() => setActiveTab('arbeitsunfaehigkeit')}>Arbeitsunfähigkeit</button>
         <button type="button" className={`kartei-tab${activeTab === 'ueberweisung' ? ' active' : ''}`} onClick={() => setActiveTab('ueberweisung')}>Überweisung</button>
         <button type="button" className={`kartei-tab${activeTab === 'suche' ? ' active' : ''}`} onClick={() => setActiveTab('suche')}>Suche</button>
-        {LOCKED_TABS.map((label) => (
-          <button type="button" key={label} className="kartei-tab kartei-tab-locked" disabled title="Noch nicht verfügbar">{label}</button>
-        ))}
+        <button type="button" className="kartei-tab" title="Bericht zusammenstellen — Inhalte auswählen und per Chat senden oder herunterladen" onClick={() => setReportOpen(true)}>Als PDF</button>
+        <button type="button" className="kartei-tab" title="Patientendaten als CSV — für den Import in ein anderes (Smartordi-)System" onClick={handleExportCsv}>Als CSV</button>
       </div>
 
       <div className="kartei-body">
@@ -241,6 +259,8 @@ export default function KarteiPanel({ patient: patientProp, onClose, onPatientUp
         {activeTab === 'ueberweisung' && <KarteiUeberweisung patient={patient} doctorId={doctorId} />}
         {activeTab === 'suche' && <KarteiSuche onOpenPatient={openPatientHere} />}
       </div>
+
+      {reportOpen && <KarteiReportModal patient={patient} doctorId={doctorId} onClose={() => setReportOpen(false)} />}
     </div>
   );
 }
