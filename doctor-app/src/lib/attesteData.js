@@ -66,9 +66,9 @@ export function buildPflegefreistellungPdf(patient, fields, arzt) {
   y = Math.max(y, 220);
   L(10, y, 200, y);
   y += 8;
-  if (arzt && arzt.stempelDataUrl) { try { doc.addImage(arzt.stempelDataUrl, 'PNG', 10, y, 40, 30); } catch { /* ignore */ } }
-  if (arzt && arzt.sigDataUrl) { try { doc.addImage(arzt.sigDataUrl, 'PNG', 60, y, 55, 26); } catch { /* ignore */ } }
-  T('Stempel & Unterschrift', 30, y + 34, 8, 'normal', [150, 150, 150], 'center');
+  if (arzt && arzt.stempelDataUrl) { try { doc.addImage(arzt.stempelDataUrl, 'PNG', 10, y, 42, 28); } catch { /* ignore */ } }
+  if (arzt && arzt.sigDataUrl) { try { doc.addImage(arzt.sigDataUrl, 'PNG', 16, y + 5, 34, 18); } catch { /* ignore */ } }
+  T('Stempel & Unterschrift', 31, y + 32, 8, 'normal', [150, 150, 150], 'center');
   T(arzt ? arzt.fullName : '—', 87.5, y + 34, 9, 'bold', [0, 0, 0], 'center');
   T((fields.ort || '—') + ', ' + new Date().toLocaleDateString('de-AT'), 87.5, y + 38, 8, 'normal', [120, 120, 120], 'center');
 
@@ -151,9 +151,9 @@ export function buildArbeitsunfaehigkeitPdf(patient, fields, arzt) {
   y = Math.max(y, 225);
   L(10, y, 200, y);
   y += 8;
-  if (arzt && arzt.stempelDataUrl) { try { doc.addImage(arzt.stempelDataUrl, 'PNG', 10, y, 40, 30); } catch { /* ignore */ } }
-  if (arzt && arzt.sigDataUrl) { try { doc.addImage(arzt.sigDataUrl, 'PNG', 60, y, 55, 26); } catch { /* ignore */ } }
-  T('Stempel & Unterschrift', 30, y + 34, 8, 'normal', [150, 150, 150], 'center');
+  if (arzt && arzt.stempelDataUrl) { try { doc.addImage(arzt.stempelDataUrl, 'PNG', 10, y, 42, 28); } catch { /* ignore */ } }
+  if (arzt && arzt.sigDataUrl) { try { doc.addImage(arzt.sigDataUrl, 'PNG', 16, y + 5, 34, 18); } catch { /* ignore */ } }
+  T('Stempel & Unterschrift', 31, y + 32, 8, 'normal', [150, 150, 150], 'center');
   T(arzt ? arzt.fullName : '—', 87.5, y + 34, 9, 'bold', [0, 0, 0], 'center');
 
   doc.setFillColor(248, 250, 252); doc.rect(0, 282, 210, 15, 'F');

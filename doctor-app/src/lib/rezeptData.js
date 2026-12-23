@@ -159,11 +159,11 @@ export function buildRezeptPdf({ patient, arzt, medikamente, notes, befreit }) {
   L(10, y, 200, y);
   y += 8;
 
-  if (arzt.stempelDataUrl) { try { doc.addImage(arzt.stempelDataUrl, 'PNG', 10, y, 40, 30); } catch { /* ignore */ } }
-  if (arzt.sigDataUrl) { try { doc.addImage(arzt.sigDataUrl, 'PNG', 60, y, 55, 26); } catch { /* ignore */ } }
-  T('Stempel & Unterschrift', 10, y + 34, 8, 'normal', [150, 150, 150]);
-  T(arzt.fullName, 60, y + 34, 9, 'bold');
-  T(arzt.fach + (arzt.adresse ? ' · ' + arzt.adresse.split(',').pop().trim() : ''), 60, y + 38, 7, 'normal', [120, 120, 120]);
+  if (arzt.stempelDataUrl) { try { doc.addImage(arzt.stempelDataUrl, 'PNG', 10, y, 42, 28); } catch { /* ignore */ } }
+  if (arzt.sigDataUrl) { try { doc.addImage(arzt.sigDataUrl, 'PNG', 16, y + 5, 34, 18); } catch { /* ignore */ } }
+  T('Stempel & Unterschrift', 10, y + 32, 8, 'normal', [150, 150, 150]);
+  T(arzt.fullName, 60, y + 14, 9, 'bold');
+  T(arzt.fach + (arzt.adresse ? ' · ' + arzt.adresse.split(',').pop().trim() : ''), 60, y + 19, 7, 'normal', [120, 120, 120]);
 
   doc.setFillColor(248, 250, 252); doc.rect(0, 282, 210, 15, 'F');
   T('DSGVO-konform', 10, 290, 7, 'normal', [150, 150, 150]);
